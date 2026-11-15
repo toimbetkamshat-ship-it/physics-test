@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Өткізгіштердің аралас қосылуы - 9-сынып Физика</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #dcfce7 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Электр сымындағы ток анимациясы */
+        .wire-flow {
+            stroke-dasharray: 12 12;
+            animation: dash 1s linear infinite;
+        }
+
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -24;
+            }
+        }
+
+        /* Шамның жану анимациясы (Дұрыс жауап) */
+        .bulb-glow {
+            filter: drop-shadow(0 0 25px #facc15) drop-shadow(0 0 50px #f59e0b);
+            animation: pulse-glow 0.8s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulse-glow {
+            from { transform: scale(1); filter: drop-shadow(0 0 20px #facc15); }
+            to { transform: scale(1.12); filter: drop-shadow(0 0 45px #f59e0b); }
+        }
+
+        /* Шамның күйіп кету / жарылу анимациясы (Қате жауап) */
+        .bulb-burn {
+            animation: shake-burn 0.6s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake-burn {
+            10%, 90% { transform: translate3d(-4px, 0, 0) rotate(-3deg); }
+            20%, 80% { transform: translate3d(6px, 0, 0) rotate(3deg); }
+            30%, 50%, 70% { transform: translate3d(-8px, 0, 0) rotate(-5deg); }
+            40%, 60% { transform: translate3d(8px, 0, 0) rotate(5deg); }
+        }
+
+        /* Түтін анимациясы */
+        .smoke {
+            animation: rise-smoke 1.5s ease-out forwards;
+        }
+
+        @keyframes rise-smoke {
+            0% { opacity: 0.9; transform: translateY(0) scale(0.5); }
+            100% { opacity: 0; transform: translateY(-70px) scale(2.2); }
+        }
+
+        /* Ұшқындар анимациясы */
+        .spark {
+            animation: spark-fly 0.7s ease-out forwards;
+        }
+
+        @keyframes spark-fly {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(2.5); }
+        }
+
+        .btn-option {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-option:hover:not(:disabled) {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 12px 20px -5px rgba(59, 130, 246, 0.3);
+        }
+        .btn-option:active:not(:disabled) {
+            transform: translateY(0) scale(0.98);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 md:p-6">
+
+    <!-- Негізгі контейнер -->
+    <div id="app" class="w-full max-w-4xl bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-sky-400 overflow-hidden transition-all duration-500">
+        
+        <!-- Жоғарғы панель (Header) -->
+        <div class="bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 p-5 md:p-6 text-white flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-4xl animate-bounce">⚡</span>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-black tracking-wide uppercase">Физика Зертханасы • 9-сынып</h1>
+                    <p class="text-sky-100 text-sm md:text-base font-bold">Өткізгіштердің аралас қосылуы</p>
+                </div>
+            </div>
+            
+            <div id="stats-bar" class="hidden flex items-center gap-4 bg-white/20 px-5 py-2 rounded-2xl backdrop-blur-sm">
+                <div class="text-center">
+                    <span class="block text-xs uppercase font-bold text-sky-100">Сұрақ</span>
+                    <span id="q-counter" class="text-2xl font-black">1 / 8</span>
+                </div>
+                <div class="h-8 w-1 bg-white/30 rounded-full"></div>
+                <div class="text-center">
+                    <span class="block text-xs uppercase font-bold text-yellow-200">Ұпай</span>
+                    <span id="score-counter" class="text-2xl font-black text-yellow-300">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. БАСТАУ ЭКРАНЫ -->
+        <div id="start-screen" class="p-8 md:p-12 text-center flex flex-col items-center">
+            <!-- Анимациялық схема SVG -->
+            <div class="w-full max-w-md mb-6 bg-sky-50 rounded-3xl p-4 border-2 border-sky-200 shadow-inner">
+                <svg viewBox="0 0 320 120" class="w-full h-auto">
+                    <!-- Негізгі сымдар -->
+                    <path d="M 10 60 L 60 60" stroke="#0284c7" stroke-width="5" fill="none"/>
+                    <path d="M 10 60 L 60 60" stroke="#facc15" stroke-width="3" fill="none" class="wire-flow"/>
+                    
+                    <!-- R1 резисторы -->
+                    <rect x="60" y="45" width="50" height="30" rx="6" fill="#38bdf8" stroke="#0369a1" stroke-width="3"/>
+                    <text x="85" y="65" text-anchor="middle" fill="#fff" font-weight="900" font-size="14">R₁</text>
+                    
+                    <!-- Тармақталу -->
+                    <path d="M 110 60 L 140 60 M 140 30 L 140 90 M 140 30 L 170 30 M 140 90 L 170 90" stroke="#0284c7" stroke-width="4" fill="none"/>
+                    <path d="M 110 60 L 140 60 M 140 30 L 170 30 M 140 90 L 170 90" stroke="#facc15" stroke-width="2.5" fill="none" class="wire-flow"/>
+
+                    <!-- R2 және R3 -->
+                    <rect x="170" y="15" width="50" height="28" rx="6" fill="#4ade80" stroke="#15803d" stroke-width="3"/>
+                    <text x="195" y="34" text-anchor="middle" fill="#fff" font-weight="900" font-size="14">R₂</text>
+
+                    <rect x="170" y="75" width="50" height="28" rx="6" fill="#fb923c" stroke="#c2410c" stroke-width="3"/>
+                    <text x="195" y="94" text-anchor="middle" fill="#fff" font-weight="900" font-size="14">R₃</text>
+
+                    <!-- Қосылу -->
+                    <path d="M 220 30 L 250 30 M 220 90 L 250 90 M 250 30 L 250 90 M 250 60 L 310 60" stroke="#0284c7" stroke-width="4" fill="none"/>
+                    <path d="M 220 30 L 250 30 M 220 90 L 250 90 M 250 60 L 310 60" stroke="#facc15" stroke-width="2.5" fill="none" class="wire-flow"/>
+                </svg>
+            </div>
+
+            <h2 class="text-3xl md:text-4xl font-black text-slate-800 mb-4 leading-tight">
+                Электр тізбегін сынақтан өткізуге дайынсың ба? 💡
+            </h2>
+            <p class="text-lg md:text-xl text-slate-600 font-semibold max-w-2xl mb-8">
+                8 қызықты сұраққа жауап бер! Егер жауабың <span class="text-emerald-600 font-black">ДҰРЫС</span> болса — шам жарқырап жанады ✨, ал <span class="text-rose-600 font-black">ҚАТЕ</span> болса — қысқа тұйықталу болып, шам күйіп кетеді 💥!
+            </p>
+            <button onclick="startQuiz()" class="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white text-2xl md:text-3xl font-black py-5 px-12 rounded-full shadow-xl transform transition hover:scale-105 active:scale-95 flex items-center gap-3 cursor-pointer">
+                <span>ТЕСТТІ БАСТАУ</span>
+                <span>🚀</span>
+            </button>
+        </div>
+
+        <!-- 2. ТЕСТ ЭКРАНЫ -->
+        <div id="quiz-screen" class="hidden p-6 md:p-10">
+            
+            <!-- Интерактивті Шам және Күй индикаторы -->
+            <div class="flex flex-col md:flex-row items-center justify-between bg-slate-50 border-2 border-slate-200 rounded-3xl p-4 md:p-6 mb-6 gap-4">
+                
+                <!-- Схема/Иллюстрация аймағы -->
+                <div id="circuit-visual" class="w-full md:w-2/3 flex items-center justify-center bg-white rounded-2xl p-3 border border-sky-100 shadow-sm min-h-[110px]">
+                    <!-- Динамикалық SVG осында салынады -->
+                </div>
+
+                <!-- Электр шамы индикаторы -->
+                <div class="w-full md:w-1/3 flex flex-col items-center justify-center bg-sky-100/70 rounded-2xl p-4 border-2 border-sky-200 relative overflow-hidden">
+                    <div id="bulb-container" class="relative w-24 h-24 flex items-center justify-center transition-all duration-300">
+                        <!-- Шам SVG -->
+                        <svg id="bulb-svg" viewBox="0 0 100 120" class="w-20 h-24">
+                            <!-- Сәулелер (тек жанғанда көрінеді) -->
+                            <g id="bulb-rays" class="hidden" stroke="#f59e0b" stroke-width="4" stroke-linecap="round">
+                                <line x1="50" y1="2" x2="50" y2="12"/>
+                                <line x1="15" y1="18" x2="23" y2="25"/>
+                                <line x1="85" y1="18" x2="77" y2="25"/>
+                                <line x1="5" y1="50" x2="15" y2="50"/>
+                                <line x1="95" y1="50" x2="85" y2="50"/>
+                            </g>
+                            <!-- Шам шынысы -->
+                            <path id="bulb-glass" d="M 30 70 C 15 55, 18 20, 50 20 C 82 20, 85 55, 70 70 L 65 85 L 35 85 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
+                            <!-- Қыздыру сымы -->
+                            <path id="bulb-filament" d="M 42 85 L 42 58 L 46 50 L 50 58 L 54 50 L 58 58 L 58 85" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linejoin="round"/>
+                            <!-- Цоколь -->
+                            <rect x="35" y="85" width="30" height="18" rx="4" fill="#475569"/>
+                            <path d="M 40 103 L 60 103 L 55 112 L 45 112 Z" fill="#1e293b"/>
+                            <!-- Жарық шағылысы -->
+                            <path d="M 32 35 Q 28 45 33 55" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+                            <!-- Жарылған сызық (тек күйгенде көрінеді) -->
+                            <path id="bulb-crack" class="hidden" d="M 45 25 L 52 40 L 42 52 L 55 65" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                        
+                        <!-- Түтін мен ұшқын контейнері -->
+                        <div id="fx-layer" class="absolute inset-0 pointer-events-none flex items-center justify-center"></div>
+                    </div>
+                    <span id="bulb-status-text" class="text-sm font-extrabold text-slate-600 mt-1 uppercase tracking-wider">Тізбек ажыратулы</span>
+                </div>
+            </div>
+
+            <!-- Сұрақ мәтіні -->
+            <div class="mb-6">
+                <h3 id="question-text" class="text-2xl md:text-3xl font-extrabold text-slate-800 leading-snug">
+                    Сұрақ осында шығады...
+                </h3>
+            </div>
+
+            <!-- Жауап нұсқалары (Үлкен батырмалар) -->
+            <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <!-- Батырмалар JS арқылы қосылады -->
+            </div>
+
+            <!-- Түсіндірме және Келесі батырмасы -->
+            <div id="feedback-box" class="hidden rounded-2xl p-5 mb-4 border-2 transition-all">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div class="flex items-start gap-3">
+                        <span id="feedback-icon" class="text-4xl">💡</span>
+                        <div>
+                            <h4 id="feedback-title" class="text-xl md:text-2xl font-black">Керемет!</h4>
+                            <p id="feedback-desc" class="text-base md:text-lg font-semibold mt-1">Түсіндірме мәтіні.</p>
+                        </div>
+                    </div>
+                    <button id="next-btn" onclick="nextQuestion()" class="w-full md:w-auto shrink-0 bg-sky-600 hover:bg-sky-700 text-white text-xl font-black py-4 px-8 rounded-2xl shadow-lg transition transform hover:scale-105 cursor-pointer">
+                        Келесі сұрақ ➔
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 3. НӘТИЖЕ ЭКРАНЫ -->
+        <div id="result-screen" class="hidden p-8 md:p-12 text-center flex flex-col items-center">
+            <div id="result-emoji" class="text-8xl mb-4 animate-bounce">🏆</div>
+            <h2 id="result-title" class="text-3xl md:text-5xl font-black text-slate-800 mb-3">Зерттеу аяқталды!</h2>
+            <p id="result-subtitle" class="text-xl md:text-2xl font-bold text-slate-600 mb-6">Сенің нәтижең:</p>
+            
+            <div class="bg-gradient-to-r from-sky-100 to-indigo-100 border-4 border-sky-400 rounded-3xl px-10 py-6 mb-8 shadow-inner">
+                <span id="final-score" class="text-5xl md:text-6xl font-black text-sky-700">8 / 8</span>
+            </div>
+
+            <p id="result-advice" class="text-lg md:text-xl font-bold text-slate-700 max-w-xl mb-8 bg-amber-50 p-4 rounded-2xl border-2 border-amber-200">
+                Керемет! Электр тізбектерінің нағыз шеберісің!
+            </p>
+
+            <button onclick="restartQuiz()" class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-2xl font-black py-5 px-10 rounded-full shadow-xl transition transform hover:scale-105 flex items-center gap-3 cursor-pointer">
+                <span>ҚАЙТА ТАПСЫРУ</span>
+                <span>🔄</span>
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // 9-сынып Физика: Өткізгіштердің аралас қосылу заңдылықтары (8 сұрақ)
+        const questions = [
+            {
+                question: "1. Өткізгіштердің аралас қосылуы дегеніміз не?",
+                options: [
+                    "Тізбектей және параллель қосылулардың бір тізбекте бірігіп келуі",
+                    "Тек бірдей кедергілердің қатарласа орналасуы",
+                    "Ток көзіне тек бір ғана өткізгіштің жалғануы",
+                    "Өткізгіштердің қысқа тұйықталу арқылы қосылуы"
+                ],
+                correct: 0,
+                explanation: "Аралас қосылуда тізбектің бір бөлігі тізбектей, ал екінші бөлігі параллель жалғанады.",
+                svgType: "intro"
+            },
+            {
+                question: "2. Аралас тізбектің жалпы кедергісін есептеуді қай жерден бастаған дұрыс?",
+                options: [
+                    "Ең үлкен кедергісі бар өткізгіштен",
+                    "Тізбектің ең ішкі тармақталған (параллель не тізбектей) бөлігінен",
+                    "Ток көзінің оң полюсінен бастап ретімен",
+                    "Барлық кедергілерді жай ғана қоса салудан"
+                ],
+                correct: 1,
+                explanation: "Алдымен ішкі тармақтардың балама кедергісін тауып, тізбекті біртіндеп ықшамдаймыз.",
+                svgType: "parallel_branch"
+            },
+            {
+                question: "3. Суретте R₁ = 4 Ом резисторға параллель қосылған екі R₂ = 6 Ом және R₃ = 6 Ом резисторлар тізбектей жалғанған. Жалпы кедергі нешеге тең?",
+                options: [
+                    "16 Ом",
+                    "10 Ом",
+                    "7 Ом",
+                    "4 Ом"
+                ],
+                correct: 2,
+                explanation: "Параллель бөлік: R₂₃ = 6 / 2 = 3 Ом. Жалпы кедергі: R = R₁ + R₂₃ = 4 + 3 = 7 Ом.",
+                svgType: "calc1"
+            },
+            {
+                question: "4. Тізбектей қосылған R₁ = 5 Ом және параллель қосылған R₂ = 10 Ом, R₃ = 10 Ом бөліктерінен тұратын тізбекте жалпы ток 2 А болса, R₁ резисторындағы кернеу қандай?",
+                options: [
+                    "10 В",
+                    "5 В",
+                    "20 В",
+                    "2.5 В"
+                ],
+                correct: 0,
+                explanation: "R₁ негізгі тармақта тұрғандықтан одан жалпы ток I = 2 А өтеді. U₁ = I · R₁ = 2 А · 5 Ом = 10 В.",
+                svgType: "voltage"
+            },
+            {
+                question: "5. Егер аралас тізбектегі параллель тармақтардың бірі үзіліп қалса (шам күйіп кетсе), тізбектің жалпы кедергісі қалай өзгереді?",
+                options: [
+                    "Кемиді",
+                    "Артады",
+                    "Өзгермейді",
+                    "Нөлге тең болады"
+                ],
+                correct: 1,
+                explanation: "Параллель тармақ азайған сайын өткізгіштік кеміп, тізбектің жалпы кедергісі артады.",
+                svgType: "break"
+            },
+            {
+                question: "6. Тізбекте әрқайсысы 12 Ом болатын 3 резистор бар: екеуі тізбектей, ал үшіншісі оларға параллель қосылған. Жалпы кедергіні табыңыз.",
+                options: [
+                    "36 Ом",
+                    "18 Ом",
+                    "8 Ом",
+                    "4 Ом"
+                ],
+                correct: 2,
+                explanation: "Тізбектей бөлік: 12 + 12 = 24 Ом. Оған 12 Ом параллель: R = (24 · 12) / (24 + 12) = 288 / 36 = 8 Ом.",
+                svgType: "triangle_branch"
+            },
+            {
+                question: "7. Аралас қосылу кезінде параллель тармақтардың ұштарындағы кернеу туралы қай тұжырым дұрыс?",
+                options: [
+                    "Кедергісі үлкен тармақта кернеу үлкен болады",
+                    "Параллель тармақтардың ұштарындағы кернеулер өзара тең болады",
+                    "Жалпы кернеу параллель тармақтарға тең бөлінеді",
+                    "Ток күші қай тармақта көп болса, кернеу сонда көп"
+                ],
+                correct: 1,
+                explanation: "Параллель қосылу заңы бойынша параллель тармақтардың ұштарындағы кернеу бірдей (U₁ = U₂).",
+                svgType: "parallel_branch"
+            },
+            {
+                question: "8. Екі бірдей R = 6 Ом резистор параллель қосылып, оларға тағы екі дәл сондай 6 Ом резистор тізбектей жалғанған. Жалпы кедергі неше Ом?",
+                options: [
+                    "15 Ом",
+                    "24 Ом",
+                    "9 Ом",
+                    "12 Ом"
+                ],
+                correct: 0,
+                explanation: "Параллель екеуі: 6 / 2 = 3 Ом. Тізбектей екеуі: 6 + 6 = 12 Ом. Жалпы: 3 + 12 = 15 Ом.",
+                svgType: "final_mix"
+            }
+        ];
+
+        let currentIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        // Дыбыстық эффектілер (Web Audio API - сыртқы файлсыз лезде жұмыс істейді)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSuccessSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+            osc.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.25); // C6
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.4);
+        }
+
+        function playFailSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(45, audioCtx.currentTime + 0.45);
+            gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.45);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.45);
+        }
+
+        function getCircuitSVG(type) {
+            if (type === "calc1" || type === "voltage") {
+                return `
+                <svg viewBox="0 0 340 100" class="w-full max-w-sm h-24">
+                    <path d="M 10 50 L 55 50" stroke="#0284c7" stroke-width="4"/>
+                    <path d="M 10 50 L 55 50" stroke="#facc15" stroke-width="2" class="wire-flow"/>
+                    <rect x="55" y="36" width="55" height="28" rx="6" fill="#0ea5e9"/>
+                    <text x="82" y="55" text-anchor="middle" fill="#fff" font-weight="900" font-size="13">${type === 'voltage' ? 'R₁=5Ω' : 'R₁=4Ω'}</text>
+                    <path d="M 110 50 L 145 50 M 145 25 L 145 75 M 145 25 L 180 25 M 145 75 L 180 75" stroke="#0284c7" stroke-width="3.5" fill="none"/>
+                    <rect x="180" y="12" width="60" height="26" rx="6" fill="#22c55e"/>
+                    <text x="210" y="30" text-anchor="middle" fill="#fff" font-weight="900" font-size="13">${type === 'voltage' ? 'R₂=10Ω' : 'R₂=6Ω'}</text>
+                    <rect x="180" y="62" width="60" height="26" rx="6" fill="#f97316"/>
+                    <text x="210" y="80" text-anchor="middle" fill="#fff" font-weight="900" font-size="13">${type === 'voltage' ? 'R₃=10Ω' : 'R₃=6Ω'}</text>
+                    <path d="M 240 25 L 275 25 M 240 75 L 275 75 M 275 25 L 275 75 M 275 50 L 330 50" stroke="#0284c7" stroke-width="3.5" fill="none"/>
+                    <path d="M 275 50 L 330 50" stroke="#facc15" stroke-width="2" class="wire-flow"/>
+                </svg>`;
+            }
+            if (type === "triangle_branch") {
+                return `
+                <svg viewBox="0 0 340 100" class="w-full max-w-sm h-24">
+                    <path d="M 15 50 L 60 50 M 60 25 L 60 75 M 60 25 L 95 25 M 60 75 L 140 75" stroke="#0284c7" stroke-width="3.5" fill="none"/>
+                    <rect x="95" y="12" width="55" height="26" rx="6" fill="#0ea5e9"/>
+                    <text x="122" y="30" text-anchor="middle" fill="#fff" font-weight="900" font-size="13">12 Ω</text>
+                    <path d="M 150 25 L 175 25" stroke="#0284c7" stroke-width="3.5"/>
+                    <rect x="175" y="12" width="55" height="26" rx="6" fill="#0ea5e9"/>
+                    <text x="202" y="30" text-anchor="middle" fill="#fff" font-weight="900" font-size="13">12 Ω</text>
+                    <rect x="140" y="62" width="60" height="26" rx="6" fill="#8b5cf6"/>
+                    <text x="170" y="80" text-anchor="middle" fill="#fff" font-weight="900" font-size="13">12 Ω</text>
+                    <path d="M 230 25 L 270 25 M 200 75 L 270 75 M 270 25 L 270 75 M 270 50 L 325 50" stroke="#0284c7" stroke-width="3.5" fill="none"/>
+                </svg>`;
+            }
+            if (type === "final_mix") {
+                return `
+                <svg viewBox="0 0 350 100" class="w-full max-w-sm h-24">
+                    <path d="M 10 50 L 35 50 M 35 25 L 35 75 M 35 25 L 55 25 M 35 75 L 55 75" stroke="#0284c7" stroke-width="3.5" fill="none"/>
+                    <rect x="55" y="12" width="48" height="26" rx="6" fill="#22c55e"/>
+                    <text x="79" y="30" text-anchor="middle" fill="#fff" font-weight="900" font-size="13">6 Ω</text>
+                    <rect x="55" y="62" width="48" height="26" rx="6" fill="#22c55e"/>
+                    <text x="79" y="80" text-anchor="middle" fill="#fff" font-weight="900" font-size="13">6 Ω</text>
+                    <path d="M 103 25 L 125 25 M 103 75 L 125 75 M 125 25 L 125 75 M 125 50 L 155 50" stroke="#0284c7" stroke-width="3.5" fill="none"/>
+                    <rect x="155" y="36" width="52" height="28" rx="6" fill="#f97316"/>
+                    <text x="181" y="55" text-anchor="middle" fill="#fff" font-weight="900" font-size="13">6 Ω</text>
+                    <path d="M 207 50 L 235 50" stroke="#0284c7" stroke-width="3.5"/>
+                    <rect x="235" y="36" width="52" height="28" rx="6" fill="#f97316"/>
+                    <text x="261" y="55" text-anchor="middle" fill="#fff" font-weight="900" font-size="13">6 Ω</text>
+                    <path d="M 287 50 L 340 50" stroke="#0284c7" stroke-width="3.5"/>
+                </svg>`;
+            }
+            // Жалпы аралас схема
+            return `
+            <svg viewBox="0 0 340 100" class="w-full max-w-sm h-24">
+                <path d="M 15 50 L 65 50" stroke="#0284c7" stroke-width="4"/>
+                <path d="M 15 50 L 65 50" stroke="#facc15" stroke-width="2" class="wire-flow"/>
+                <rect x="65" y="36" width="50" height="28" rx="6" fill="#0ea5e9"/>
+                <text x="90" y="55" text-anchor="middle" fill="#fff" font-weight="900" font-size="14">R₁</text>
+                <path d="M 115 50 L 150 50 M 150 25 L 150 75 M 150 25 L 185 25 M 150 75 L 185 75" stroke="#0284c7" stroke-width="3.5" fill="none"/>
+                <rect x="185" y="12" width="50" height="26" rx="6" fill="#22c55e"/>
+                <text x="210" y="30" text-anchor="middle" fill="#fff" font-weight="900" font-size="14">R₂</text>
+                <rect x="185" y="62" width="50" height="26" rx="6" fill="#f97316"/>
+                <text x="210" y="80" text-anchor="middle" fill="#fff" font-weight="900" font-size="14">R₃</text>
+                <path d="M 235 25 L 270 25 M 235 75 L 270 75 M 270 25 L 270 75 M 270 50 L 325 50" stroke="#0284c7" stroke-width="3.5" fill="none"/>
+                <path d="M 270 50 L 325 50" stroke="#facc15" stroke-width="2" class="wire-flow"/>
+            </svg>`;
+        }
+
+        function resetBulb() {
+            const bulbSvg = document.getElementById('bulb-svg');
+            const bulbGlass = document.getElementById('bulb-glass');
+            const bulbFilament = document.getElementById('bulb-filament');
+            const bulbRays = document.getElementById('bulb-rays');
+            const bulbCrack = document.getElementById('bulb-crack');
+            const statusText = document.getElementById('bulb-status-text');
+            const fxLayer = document.getElementById('fx-layer');
+
+            bulbSvg.classList.remove('bulb-glow', 'bulb-burn');
+            bulbGlass.setAttribute('fill', '#e2e8f0');
+            bulbGlass.setAttribute('stroke', '#64748b');
+            bulbFilament.setAttribute('stroke', '#94a3b8');
+            bulbRays.classList.add('hidden');
+            bulbCrack.classList.add('hidden');
+            fxLayer.innerHTML = '';
+            statusText.textContent = "Тізбек күтуде...";
+            statusText.className = "text-sm font-extrabold text-slate-600 mt-1 uppercase tracking-wider";
+        }
+
+        function lightUpBulb() {
+            const bulbSvg = document.getElementById('bulb-svg');
+            const bulbGlass = document.getElementById('bulb-glass');
+            const bulbFilament = document.getElementById('bulb-filament');
+            const bulbRays = document.getElementById('bulb-rays');
+            const statusText = document.getElementById('bulb-status-text');
+            const fxLayer = document.getElementById('fx-layer');
+
+            bulbSvg.classList.add('bulb-glow');
+            bulbGlass.setAttribute('fill', '#fef08a');
+            bulbGlass.setAttribute('stroke', '#f59e0b');
+            bulbFilament.setAttribute('stroke', '#ea580c');
+            bulbRays.classList.remove('hidden');
+
+            // Жарқыраған жұлдызшалар
+            fxLayer.innerHTML = `
+                <span class="spark text-3xl absolute -top-2 -left-2">✨</span>
+                <span class="spark text-3xl absolute -top-2 -right-2">✨</span>
+            `;
+
+            statusText.textContent = "СВЕТ ЖАНДЫ! 💡";
+            statusText.className = "text-sm font-black text-amber-600 mt-1 uppercase tracking-wider animate-pulse";
+        }
+
+        function burnOutBulb() {
+            const bulbSvg = document.getElementById('bulb-svg');
+            const bulbGlass = document.getElementById('bulb-glass');
+            const bulbFilament = document.getElementById('bulb-filament');
+            const bulbCrack = document.getElementById('bulb-crack');
+            const statusText = document.getElementById('bulb-status-text');
+            const fxLayer = document.getElementById('fx-layer');
+
+            bulbSvg.classList.add('bulb-burn');
+            bulbGlass.setAttribute('fill', '#334155');
+            bulbGlass.setAttribute('stroke', '#0f172a');
+            bulbFilament.setAttribute('stroke', '#ef4444');
+            bulbCrack.classList.remove('hidden');
+
+            // Түтін мен жарылыс эффектісі
+            fxLayer.innerHTML = `
+                <span class="smoke text-4xl absolute">💨</span>
+                <span class="spark text-4xl absolute">💥</span>
+            `;
+
+            statusText.textContent = "СВЕТ КҮЙІП КЕТТІ! 💥";
+            statusText.className = "text-sm font-black text-rose-600 mt-1 uppercase tracking-wider";
+        }
+
+        function startQuiz() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            document.getElementById('stats-bar').classList.remove('hidden');
+            currentIndex = 0;
+            score = 0;
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            answered = false;
+            resetBulb();
+            
+            const q = questions[currentIndex];
+            document.getElementById('q-counter').textContent = `${currentIndex + 1} / ${questions.length}`;
+            document.getElementById('score-counter').textContent = score;
+            document.getElementById('question-text').textContent = q.question;
+            document.getElementById('circuit-visual').innerHTML = getCircuitSVG(q.svgType);
+            document.getElementById('feedback-box').classList.add('hidden');
+
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+
+            const letters = ['A', 'B', 'C', 'D'];
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option w-full text-left p-5 md:p-6 rounded-2xl border-4 border-sky-200 bg-sky-50/70 hover:bg-sky-100 hover:border-sky-400 flex items-center gap-4 cursor-pointer";
+                btn.onclick = () => selectAnswer(idx, btn);
+                
+                btn.innerHTML = `
+                    <span class="w-12 h-12 shrink-0 rounded-xl bg-sky-500 text-white font-black text-2xl flex items-center justify-center shadow">
+                        ${letters[idx]}
+                    </span>
+                    <span class="text-xl md:text-2xl font-extrabold text-slate-800 leading-snug">
+                        ${optText}
+                    </span>
+                `;
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(selectedIndex, btnElement) {
+            if (answered) return;
+            answered = true;
+
+            const q = questions[currentIndex];
+            const buttons = document.querySelectorAll('#options-grid button');
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackDesc = document.getElementById('feedback-desc');
+            const nextBtn = document.getElementById('next-btn');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-sky-100', 'hover:border-sky-400');
+                if (idx === q.correct) {
+                    btn.classList.remove('border-sky-200', 'bg-sky-50/70');
+                    btn.classList.add('border-emerald-500', 'bg-emerald-100');
+                    btn.querySelector('span:first-child').classList.replace('bg-sky-500', 'bg-emerald-600');
+                }
+            });
+
+            if (selectedIndex === q.correct) {
+                score++;
+                document.getElementById('score-counter').textContent = score;
+                lightUpBulb();
+                playSuccessSound();
+
+                feedbackBox.className = "rounded-2xl p-5 mb-4 border-4 border-emerald-400 bg-emerald-50 text-emerald-950 block";
+                feedbackIcon.textContent = "💡";
+                feedbackTitle.textContent = "ДҰРЫС! Шам жарқырап жанды!";
+                feedbackTitle.className = "text-xl md:text-2xl font-black text-emerald-700";
+            } else {
+                btnElement.classList.remove('border-sky-200', 'bg-sky-50/70');
+                btnElement.classList.add('border-rose-500', 'bg-rose-100');
+                btnElement.querySelector('span:first-child').classList.replace('bg-sky-500', 'bg-rose-600');
+                burnOutBulb();
+                playFailSound();
+
+                feedbackBox.className = "rounded-2xl p-5 mb-4 border-4 border-rose-400 bg-rose-50 text-rose-950 block";
+                feedbackIcon.textContent = "💥";
+                feedbackTitle.textContent = "ҚАТЕ! Қысқа тұйықталу — шам күйіп кетті!";
+                feedbackTitle.className = "text-xl md:text-2xl font-black text-rose-700";
+            }
+
+            feedbackDesc.textContent = q.explanation;
+            nextBtn.textContent = currentIndex === questions.length - 1 ? "Нәтижені көру 🏆" : "Келесі сұрақ ➔";
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < questions.length) {
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('stats-bar').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            document.getElementById('final-score').textContent = `${score} / ${questions.length}`;
+            
+            const emoji = document.getElementById('result-emoji');
+            const title = document.getElementById('result-title');
+            const advice = document.getElementById('result-advice');
+
+            if (score === 8) {
+                emoji.textContent = "🏆⚡";
+                title.textContent = "КЕРЕМЕТ НӘТИЖЕ!";
+                advice.textContent = "Бірде-бір шам күйген жоқ! Сен өткізгіштердің аралас қосылу заңдылықтарын 100% меңгердің!";
+            } else if (score >= 5) {
+                emoji.textContent = "🌟💡";
+                title.textContent = "ЖАҚСЫ ЖҰМЫС!";
+                advice.textContent = "Жарайсың! Негізгі заңдылықтарды жақсы білесің, бірақ кейбір есептерді тағы бір пысықтап шықсаң, нағыз шебер боласың!";
+            } else {
+                emoji.textContent = "🔧🔌";
+                title.textContent = "ҚАЙТА ЗЕРТТЕП КӨР!";
+                advice.textContent = "Бірнеше шам күйіп қалды! Тізбектей және параллель қосылу формулаларын қайталап, тесті қайта тапсырып көр!";
+            }
+        }
+
+        function restartQuiz() {
+            document.getElementById('result-screen').classList.add('hidden');
+            startQuiz();
+        }
+    </script>
+</body>
+</html>
