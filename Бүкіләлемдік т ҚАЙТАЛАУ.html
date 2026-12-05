@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>БҮКІЛӘЛЕМДІК ТАРТЫЛЫС ЗАҢЫ — ИНТЕРАКТИВТІ САЙТ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #050816;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --panel-border: rgba(148, 163, 184, 0.24);
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --board-scale: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.14), transparent 36%),
+                  radial-gradient(circle at 80% 20%, rgba(168, 85, 247, 0.16), transparent 40%),
+                  linear-gradient(160deg, #040712 0%, #090f24 55%, #050816 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    body.board-mode {
+      --board-scale: 1.1;
+    }
+
+    /* Ғарыштық жұлдыздар және планеталар анимациясы */
+    .space-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .star-dot {
+      position: absolute;
+      border-radius: 9999px;
+      background: #ffffff;
+      animation: twinkle var(--dur, 3s) ease-in-out infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+
+    .planet {
+      position: fixed;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 1;
+      filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.25));
+      animation: floatPlanet var(--float-dur, 18s) ease-in-out infinite alternate;
+    }
+
+    @keyframes floatPlanet {
+      0% { transform: translate(0px, 0px) rotate(0deg); }
+      50% { transform: translate(var(--tx, 18px), var(--ty, -16px)) rotate(6deg); }
+      100% { transform: translate(calc(var(--tx, 18px) * -0.6), calc(var(--ty, -16px) * 0.7)) rotate(-5deg); }
+    }
+
+    .shooting-star {
+      position: fixed;
+      width: 140px;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(125, 211, 252, 0.95));
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transform: rotate(-28deg);
+      animation: shoot 7s linear infinite;
+    }
+
+    @keyframes shoot {
+      0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(-28deg); }
+      4% { opacity: 1; }
+      14% { opacity: 0; transform: translate3d(-420px, 230px, 0) rotate(-28deg); }
+      100% { opacity: 0; transform: translate3d(-420px, 230px, 0) rotate(-28deg); }
+    }
+
+    /* 16:9 Интерактивті тақта / презентация сахнасы */
+    .stage-16x9 {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 10;
+    }
+
+    @media (min-width: 1024px) and (min-aspect-ratio: 16/10) {
+      .stage-16x9 {
+        aspect-ratio: 16 / 9;
+        max-height: calc(100vh - 20px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .option-card {
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .option-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .option-correct {
+      background: rgba(34, 197, 94, 0.18) !important;
+      border-color: #22c55e !important;
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.25);
+    }
+
+    .option-wrong {
+      background: rgba(239, 68, 68, 0.18) !important;
+      border-color: #ef4444 !important;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.22);
+    }
+
+    .option-selected {
+      background: rgba(245, 158, 11, 0.22) !important;
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.24);
+    }
+
+    /* Тақтадағы жылжымалы сенсорлық панель */
+    .board-floating-dock {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(10, 17, 36, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 22px;
+      padding: 10px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+      touch-action: none;
+    }
+
+    .board-dock-btn {
+      min-width: 58px;
+      min-height: 58px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-weight: 800;
+      font-size: 11px;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+    }
+
+    .board-dock-btn:hover {
+      transform: scale(1.06);
+      border-color: rgba(56, 189, 248, 0.65);
+    }
+
+    .board-dock-btn:active {
+      transform: scale(0.95);
+    }
+
+    .board-dock-btn.active {
+      background: linear-gradient(135deg, #0284c7, #7e22ce);
+      border-color: #7dd3fc;
+    }
+
+    .orbit-spin {
+      animation: spinSlow 24s linear infinite;
+      transform-origin: center;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5">
+  <!-- Ғарыштық фон: жұлдыздар мен аққан жұлдыз -->
+  <div id="starfield" class="space-layer"></div>
+  <div class="shooting-star" style="top: 14%; left: 78%; animation-delay: 0s;"></div>
+  <div class="shooting-star" style="top: 32%; left: 90%; animation-delay: 3.6s;"></div>
+
+  <!-- Жан-жақтағы планеталар -->
+  <div
+    class="planet w-24 h-24 sm:w-32 sm:h-32 top-6 left-4 opacity-75"
+    style="--float-dur: 19s; --tx: 16px; --ty: 14px; background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7 65%, #0c4a6e);"
+  ></div>
+  <div
+    class="planet w-20 h-20 sm:w-28 sm:h-28 bottom-12 left-6 opacity-75"
+    style="--float-dur: 22s; --tx: 14px; --ty: -18px; background: radial-gradient(circle at 32% 28%, #fDBA74, #ea580c 68%, #7c2d12);"
+  ></div>
+  <div
+    class="planet w-28 h-28 sm:w-36 sm:h-36 top-10 right-6 opacity-70"
+    style="--float-dur: 24s; --tx: -18px; --ty: 15px; background: radial-gradient(circle at 35% 30%, #e9d5ff, #9333ea 68%, #3b0764);"
+  ></div>
+
+  <!-- 16:9 НЕГІЗГІ САХНА -->
+  <div class="stage-16x9 gap-4">
+    <!-- ЖОҒАРҒЫ БАСҚАРУ ПАНЕЛІ -->
+    <header class="glass-card px-4 py-3.5 sm:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <svg class="w-11 h-11 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="10" fill="#facc15" />
+          <ellipse cx="32" cy="32" rx="25" ry="11" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 4" class="orbit-spin" />
+          <circle cx="55" cy="32" r="5" fill="#38bdf8" />
+        </svg>
+        <div>
+          <h1 class="text-lg sm:text-2xl lg:text-3xl font-black tracking-wide uppercase text-white">
+            БҮКІЛӘЛЕМДІК ТАРТЫЛЫС ЗАҢЫ
+          </h1>
+          <p class="text-xs sm:text-sm font-semibold text-cyan-300 tracking-wider uppercase">
+            9-СЫНЫП ФИЗИКА • ИНТЕРАКТИВТІ ТАҚТА ТРЕНАЖЕРІ (16:9)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <div class="px-3.5 py-2 rounded-xl bg-slate-900/80 border border-slate-700/70 text-xs sm:text-sm font-extrabold">
+          ҰПАЙ: <span id="scoreDisplay" class="text-emerald-400">0</span> / <span id="totalDisplay">10</span>
+        </div>
+
+        <button
+          id="soundToggleBtn"
+          onclick="toggleSound()"
+          class="px-3.5 py-2 rounded-xl bg-slate-800/85 hover:bg-slate-700 border border-slate-600/60 text-xs sm:text-sm font-bold text-slate-100 transition cursor-pointer"
+        >
+          🔊 ДЫБЫС: ҚОСУЛЫ
+        </button>
+
+        <button
+          id="fullscreenBtn"
+          onclick="toggleFullscreen()"
+          class="px-3.5 py-2 rounded-xl bg-slate-800/85 hover:bg-slate-700 border border-slate-600/60 text-xs sm:text-sm font-bold text-cyan-200 transition cursor-pointer"
+        >
+          ⛶ ТОЛЫҚ ЭКРАН
+        </button>
+
+        <button
+          id="boardModeBtn"
+          onclick="toggleBoardMode()"
+          class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-600/85 to-indigo-600/85 hover:from-cyan-500 hover:to-indigo-500 border border-cyan-300/40 text-xs sm:text-sm font-extrabold text-white transition cursor-pointer"
+        >
+          🖥️ ТАҚТА РЕЖИМІ
+        </button>
+      </div>
+    </header>
+
+    <!-- СҰРАҚТАР НАВИГАЦИЯСЫ (1–10) -->
+    <nav id="questionNav" class="flex flex-wrap items-center justify-center gap-2"></nav>
+
+    <!-- НЕГІЗГІ СҰРАҚ КАРТОЧКАСЫ -->
+    <main id="quizSection" class="glass-card p-5 sm:p-7 lg:p-8 flex-1 flex flex-col justify-between">
+      <div>
+        <!-- Сұрақ басы -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-700/60">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <span id="questionTopicBadge" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+              БӨЛІМ
+            </span>
+            <span id="questionProgressText" class="text-sm sm:text-base font-bold text-slate-300">
+              СҰРАҚ 1 / 10
+            </span>
+            <span id="teacherLockBadge" class="hidden px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40">
+              🔒 ТАЛҚЫЛАУ РЕЖИМІ
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="discussToggleBtn"
+              onclick="toggleDiscussMode()"
+              class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-extrabold transition cursor-pointer"
+            >
+              👥 ТАЛҚЫЛАУ РЕЖИМІ
+            </button>
+
+            <button
+              id="hintBtn"
+              onclick="toggleHint()"
+              class="px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-extrabold transition cursor-pointer"
+            >
+              💡 КЕҢЕС
+            </button>
+          </div>
+        </div>
+
+        <!-- Сұрақ мәтіні -->
+        <h2 id="questionText" class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white leading-snug mb-5"></h2>
+
+        <!-- Кеңес блогы -->
+        <div id="hintBox" class="hidden mb-5 p-4 rounded-2xl bg-amber-500/10 border border-amber-400/35 text-amber-100 text-sm sm:text-base">
+          <span class="font-black uppercase text-amber-300 mr-2">💡 КЕҢЕС:</span>
+          <span id="hintText"></span>
+        </div>
+
+        <!-- Жауап нұсқалары -->
+        <div id="optionsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4"></div>
+
+        <!-- Түсіндірме блогы -->
+        <div id="explanationBox" class="hidden mt-5 p-4 sm:p-5 rounded-2xl border transition-all">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div id="explanationTitle" class="font-black text-base sm:text-lg uppercase tracking-wide"></div>
+            <button
+              onclick="clearCurrentAnswer()"
+              class="px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-xs font-bold text-slate-200 cursor-pointer"
+            >
+              ↺ ҚАЙТА ТАҢДАУ
+            </button>
+          </div>
+          <p id="explanationText" class="text-slate-200 text-sm sm:text-base leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- Төменгі басқару батырмалары -->
+      <div class="mt-6 pt-4 border-t border-slate-700/60 flex flex-wrap items-center justify-between gap-3">
+        <button
+          id="prevBtn"
+          onclick="prevQuestion()"
+          class="px-5 py-3 rounded-2xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none border border-slate-600/60 text-sm sm:text-base font-extrabold text-white transition cursor-pointer"
+        >
+          ← АЛДЫҢҒЫ СҰРАҚ
+        </button>
+
+        <div class="text-xs sm:text-sm font-semibold text-slate-400 hidden sm:block">
+          ПЕРНЕТАҚТА / ТАҚТА: <span class="text-cyan-300 font-bold">1–4</span> НҰСҚА • <span class="text-cyan-300 font-bold">← / →</span> СҰРАҚ • <span class="text-cyan-300 font-bold">H</span> КЕҢЕС
+        </div>
+
+        <button
+          id="nextBtn"
+          onclick="nextQuestion()"
+          class="px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-sm sm:text-base font-black text-slate-950 shadow-lg shadow-cyan-500/25 transition cursor-pointer"
+        >
+          КЕЛЕСІ СҰРАҚ →
+        </button>
+      </div>
+    </main>
+
+    <!-- ҚОРЫТЫНДЫ НӘТИЖЕ ЭКРАНЫ -->
+    <section id="resultSection" class="hidden glass-card p-6 sm:p-10 text-center flex-1 flex flex-col items-center justify-center">
+      <div id="resultBadge" class="inline-block px-4 py-1.5 rounded-full text-xs sm:text-sm font-black uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-400/35 mb-4">
+        ҚОРЫТЫНДЫ НӘТИЖЕ
+      </div>
+      <h2 class="text-2xl sm:text-4xl font-black uppercase text-white mb-3">
+        ТЕСТ АЯҚТАЛДЫ!
+      </h2>
+      <p id="resultMessage" class="text-slate-300 text-base sm:text-lg max-w-2xl mb-6"></p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-2xl mb-8">
+        <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-700/70">
+          <div class="text-xs font-bold uppercase text-slate-400">ЖИНАҒАН ҰПАЙ</div>
+          <div id="finalScore" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1">0 / 10</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-700/70">
+          <div class="text-xs font-bold uppercase text-slate-400">ПАЙЫЗДЫҚ КӨРСЕТКІШ</div>
+          <div id="finalPercent" class="text-2xl sm:text-3xl font-black text-cyan-300 mt-1">0%</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-700/70">
+          <div class="text-xs font-bold uppercase text-slate-400">БАҒАЛАУ ДЕҢГЕЙІ</div>
+          <div id="finalGrade" class="text-2xl sm:text-3xl font-black text-amber-300 mt-1">—</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button
+          onclick="reviewQuestions()"
+          class="px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-sm sm:text-base font-extrabold text-white transition cursor-pointer"
+        >
+          🔍 СҰРАҚТАРДЫ ҚАРАУ
+        </button>
+        <button
+          onclick="restartQuiz()"
+          class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-500 hover:from-emerald-300 hover:to-cyan-400 text-sm sm:text-base font-black text-slate-950 transition cursor-pointer"
+        >
+          ↻ ҚАЙТА БАСТАУ
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ТАҚТАҒА АРНАЛҒАН ЖЫЛЖЫМАЛЫ СЕНСОРЛЫ ПАНЕЛЬ -->
+  <div id="boardFloatingDock" class="board-floating-dock" title="Сүйреп жылжытуға болады">
+    <div id="dockDragHandle" class="board-dock-btn text-cyan-300 cursor-grab active:cursor-grabbing">
+      <span>⠿</span>
+      <span>ЖЫЛЖЫТУ</span>
+    </div>
+    <button onclick="prevQuestion()" class="board-dock-btn" title="Алдыңғы сұрақ">
+      <span>◀</span>
+      <span>АЛДЫҢҒЫ</span>
+    </button>
+    <button onclick="nextQuestion()" class="board-dock-btn" title="Келесі сұрақ">
+      <span>▶</span>
+      <span>КЕЛЕСІ</span>
+    </button>
+    <button id="dockDiscussBtn" onclick="toggleDiscussMode()" class="board-dock-btn" title="Талқылау режимі">
+      <span>👥</span>
+      <span>ТАЛҚЫ</span>
+    </button>
+    <button onclick="toggleFullscreen()" class="board-dock-btn" title="Толық экран">
+      <span>⛶</span>
+      <span>ЭКРАН</span>
+    </button>
+  </div>
+
+  <script>
+    // 10 сұрақтан тұратын толық тест базасы
+    const questions = [
+      {
+        topic: "ТАРТЫЛЫС КҮШІНІҢ ФОРМУЛАСЫ",
+        question: "Егер екі дененің массаларын да, олардың арақашықтығын да 2 есе арттырсақ, гравитациялық тартылыс күші қалай өзгереді?",
+        hint: "F = G · (m₁ · m₂) / r² формуласында алымы 2 × 2 = 4 есе, бөлімі 2² = 4 есе өседі.",
+        options: [
+          "2 есе артады",
+          "Өзгермейді",
+          "4 есе кемиді",
+          "16 есе артады"
+        ],
+        correctIndex: 1,
+        explanation: "F' = G · (2m₁ · 2m₂) / (2r)² = (4 · G · m₁ · m₂) / (4 · r²) = F. Алым мен бөлім бірдей 4 есе өскендіктен, күш модулі өзгермейді."
+      },
+      {
+        topic: "ГРАВИТАЦИЯЛЫҚ ТҰРАҚТЫ",
+        question: "Гравитациялық тұрақты G-ның мәні 6,67 × 10⁻¹¹ Н·м²/кг²-ге тең болуы нені білдіреді?",
+        hint: "G шамасының физикалық мағынасын m₁ = m₂ = 1 кг және r = 1 м болған жағдаймен байланыстырыңыз.",
+        options: [
+          "Жер бетіндегі еркін түсу үдеуінің мәні",
+          "Күн массасының Жер массасынан артықтығы",
+          "Массасы 1 кг екі дененің 1 м қашықтықтағы тартылыс күші шамасы",
+          "Жарық жылдамдығының вакуумдағы мәні"
+        ],
+        correctIndex: 2,
+        explanation: "F = G · m₁m₂ / r² өрнегінен m₁ = 1 кг, m₂ = 1 кг және r = 1 м болғанда F = G болады. Бұл шаманың өте кіші болуы күнделікті денелер арасындағы тартылыстың байқалмауын түсіндіреді."
+      },
+      {
+        topic: "ЗАҢНЫҢ ҚОЛДАНЫЛУ ШЕКТЕУЛЕРІ",
+        question: "Бүкіләлемдік тартылыс заңының классикалық формуласын қолдануға қандай жағдайда шектеу қойылады?",
+        hint: "Заң материялық нүктелерге немесе сфералық симметриялы денелерге дәл орындалады.",
+        options: [
+          "Екі планета арасындағы тартылысты есептегенде",
+          "Жер серігінің орбиталық қозғалысын талдағанда",
+          "Біртекті шар мен нүктелік массаның әсерлесуінде",
+          "Созылған біртекті стерженьдер өзара өте жақын қашықтықта әсерлескенде"
+        ],
+        correctIndex: 3,
+        explanation: "Денелердің өлшемдері олардың арақашықтығымен салыстырғанда ескерілмейтіндей аз болмаса (материялық нүкте шарты орындалмаса), қарапайым F = G·m₁m₂/r² формуласы тікелей қолданылмайды."
+      },
+      {
+        topic: "ЕРКІН ТҮСУ ҮДЕУІ",
+        question: "Жер бетінен R биіктіктегі еркін түсу үдеуі Жер бетіндегі g₀ үдеуінен неше есе аз болады (R — Жер радиусы)?",
+        hint: "Жер центрінен қашықтық r = R + R = 2R болады, ал g ~ 1 / r².",
+        options: [
+          "4 есе аз болады",
+          "2 есе аз болады",
+          "8 есе аз болады",
+          "Өзгермейді"
+        ],
+        correctIndex: 0,
+        explanation: "g(h) = G·M / (R + h)². h = R болғанда g = G·M / (2R)² = g₀ / 4. Демек, еркін түсу үдеуі 4 есе кемиді."
+      },
+      {
+        topic: "ОРБИТАЛЫҚ ҚОЗҒАЛЫС",
+        question: "Планетаның Күнді айнала дөңгелек орбитамен қозғалу жылдамдығының квадраты орбита радиусына қалай тәуелді?",
+        hint: "G·M·m / r² = m·v² / r теңдігінен v²-ді өрнектеңіз.",
+        options: [
+          "Орбита радиусына тура пропорционал",
+          "Орбита радиусына кері пропорционал тәуелді",
+          "Орбита радиусының квадратына тура пропорционал",
+          "Радиусқа тәуелді емес"
+        ],
+        correctIndex: 1,
+        explanation: "Центрге тартқыш күшті гравитациялық күш береді: m·v²/r = G·M·m/r², мұндағы v² = G·M / r. Яғни v² орбита радиусы r-ге кері пропорционал."
+      },
+      {
+        topic: "ӨЗАРА ӘСЕРЛЕСУ КҮШТЕРІ",
+        question: "Массасы 1000 т кеме мен массасы 100 г алма бір-біріне қандай тартылыс күшімен әсер етеді?",
+        hint: "Ньютонның үшінші заңын еске түсіріңіз.",
+        options: [
+          "Кеме алманы күштірек тартады",
+          "Алма кемені күштірек тартады",
+          "Модульдері бірдей, бағыттары қарама-қарсы күшпен",
+          "Тартылыс күші нөлге тең"
+        ],
+        correctIndex: 2,
+        explanation: "Ньютонның үшінші заңы бойынша екі дене өзара модульдері тең, бірақ бағыттары қарама-қарсы күштермен әсерлеседі: F₁₂ = F₂₁."
+      },
+      {
+        topic: "ПЛАНЕТА МАССАСЫ",
+        question: "Егер белгілі бір планетаның серігі R радиусты дөңгелек орбитамен T айналу периодымен қозғалса, планета массасы қалай өрнектеледі?",
+        hint: "v = 2πR / T екенін G·M·m / R² = m·v² / R теңдеуіне қойыңыз.",
+        options: [
+          "M = (G · T²) / (4π² · R³)",
+          "M = (2π · R²) / (G · T)",
+          "M = (4π² · R) / (G · T³)",
+          "M = (4π² · R³) / (G · T²)"
+        ],
+        correctIndex: 3,
+        explanation: "G·M/R² = (2πR/T)² / R = 4π²R / T² теңдеуінен планета массасы M = 4π²R³ / (GT²) формуласымен табылады."
+      },
+      {
+        topic: "КҮШТЕР ҚАТЫНАСЫ",
+        question: "Бірдей m массалы екі шардың центрлерінің арақашықтығы d болғанда тартылыс күші F₁. Массалары 3m және m шарлардың арақашықтығы 3d болғанда күш F₂ болса, F₂ / F₁ қатынасы неге тең?",
+        hint: "Алымы 3 есе өседі, ал бөлімі 3² = 9 есе артады.",
+        options: [
+          "1 / 3",
+          "3",
+          "1 / 9",
+          "9"
+        ],
+        correctIndex: 0,
+        explanation: "F₂ / F₁ = ((3m · m) / (3d)²) / ((m · m) / d²) = (3 / 9) = 1/3."
+      },
+      {
+        topic: "ОРТАЛЫҚ КҮШ ҚАСИЕТІ",
+        question: "Бүкіләлемдік тартылыс күші орталық күш болып табылатындықтан, Күнді айнала қозғалатын планетаның қандай физикалық шамасы сақталады?",
+        hint: "Күш векторы әрдайым Күн центріне бағытталғандықтан, күш моменті нөлге тең.",
+        options: [
+          "Орбиталық жылдамдық модулі",
+          "Күнге қатысты импульс моменті",
+          "Күннен қашықтығы",
+          "Кинетикалық энергиясы"
+        ],
+        correctIndex: 1,
+        explanation: "Орталық күштің күш центріне қатысты моменті нөлге тең болғандықтан, планетаның импульс моменті сақталады (Кеплердің екінші заңымен байланысты)."
+      },
+      {
+        topic: "ЖЕР ҚОЙНЫНДАҒЫ ӨРІС",
+        question: "Біртекті сфералық планетаның ішіне центрден r < R қашықтыққа түскенде, ондағы еркін түсу үдеуі планета радиусына қалай тәуелді болады?",
+        hint: "r радиусты сфера ішіндегі масса M(r) = (4/3)πr³ρ екенін ескеріңіз.",
+        options: [
+          "r қашықтыққа кері пропорционал кемиді",
+          "Тұрақты болып қалады",
+          "Центрден r қашықтыққа тура пропорционал артады",
+          "r²-ге тура пропорционал артады"
+        ],
+        correctIndex: 2,
+        explanation: "Біртекті шар ішінде r қашықтықтағы тартылысқа тек r радиусты ішкі шар массасы үлес қосады: g(r) = G·M(r)/r² = (4/3)πGρ·r. Демек, g(r) ∝ r."
+      }
+    ];
+
+    const letters = ["A", "B", "C", "D"];
+    let currentIndex = 0;
+    let userAnswers = new Array(questions.length).fill(null);
+    let hintVisible = false;
+    let soundEnabled = true;
+    let boardMode = false;
+    let discussMode = false;
+    let audioCtx = null;
+
+    // Web Audio API арқылы дыбыстық сигналдар
+    function playTone(freq, duration = 0.14, type = "sine") {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    // Жұлдызды аспанды генерациялау
+    function createStarfield() {
+      const container = document.getElementById("starfield");
+      if (!container) return;
+      container.innerHTML = "";
+      const count = 75;
+      for (let i = 0; i < count; i++) {
+        const star = document.createElement("div");
+        const size = (Math.random() * 2.4 + 1).toFixed(1);
+        star.className = "star-dot";
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.top = `${(Math.random() * 100).toFixed(2)}%`;
+        star.style.left = `${(Math.random() * 100).toFixed(2)}%`;
+        star.style.setProperty("--dur", `${(Math.random() * 3.5 + 2).toFixed(1)}s`);
+        star.style.animationDelay = `${(Math.random() * 4).toFixed(1)}s`;
+        container.appendChild(star);
+      }
+    }
+
+    // Сұрақ нөмірлері панелін жаңарту
+    function renderQuestionNav() {
+      const nav = document.getElementById("questionNav");
+      nav.innerHTML = "";
+
+      questions.forEach((_, idx) => {
+        const btn = document.createElement("button");
+        const ans = userAnswers[idx];
+        const isCurrent = idx === currentIndex;
+
+        let classes = "bg-slate-900/80 text-slate-300 border-slate-700/80 hover:border-cyan-400/60";
+        if (ans !== null) {
+          if (discussMode) {
+            classes = "bg-amber-500/25 text-amber-200 border-amber-400/70";
+          } else if (ans === questions[idx].correctIndex) {
+            classes = "bg-emerald-500/25 text-emerald-300 border-emerald-400/70";
+          } else {
+            classes = "bg-rose-500/25 text-rose-300 border-rose-400/70";
+          }
+        }
+        if (isCurrent) {
+          classes += " ring-2 ring-cyan-400 scale-105 text-white";
+        }
+
+        btn.className = `w-10 h-10 sm:w-11 sm:h-11 rounded-xl border text-xs sm:text-sm font-black transition cursor-pointer ${classes}`;
+        btn.textContent = idx + 1;
+        btn.onclick = () => {
+          document.getElementById("resultSection").classList.add("hidden");
+          document.getElementById("quizSection").classList.remove("hidden");
+          currentIndex = idx;
+          hintVisible = false;
+          renderQuestion();
+          playTone(460, 0.07, "sine");
+        };
+        nav.appendChild(btn);
+      });
+    }
+
+    // Сұрақты экранға шығару
+    function renderQuestion() {
+      const q = questions[currentIndex];
+      const chosen = userAnswers[currentIndex];
+      const hasAnswered = chosen !== null;
+
+      document.getElementById("questionTopicBadge").textContent = q.topic;
+      document.getElementById("questionProgressText").textContent = `СҰРАҚ ${currentIndex + 1} / ${questions.length}`;
+      document.getElementById("questionText").textContent = q.question;
+      document.getElementById("questionText").className = boardMode
+        ? "text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white leading-snug mb-5"
+        : "text-xl sm:text-2xl lg:text-3xl font-extrabold text-white leading-snug mb-5";
+
+      const hintBox = document.getElementById("hintBox");
+      const hintBtn = document.getElementById("hintBtn");
+      if (hintVisible) {
+        hintBox.classList.remove("hidden");
+        document.getElementById("hintText").textContent = q.hint;
+        hintBtn.textContent = "💡 КЕҢЕСТІ ЖАСЫРУ";
+      } else {
+        hintBox.classList.add("hidden");
+        hintBtn.textContent = "💡 КЕҢЕС";
+      }
+
+      const container = document.getElementById("optionsContainer");
+      container.innerHTML = "";
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        const letter = letters[idx];
+        let stateClasses = "bg-slate-900/75 border-slate-700/80 hover:border-cyan-400/70 hover:bg-slate-800/90 text-slate-100";
+        let badgeClasses = "bg-slate-800 text-cyan-300 border-slate-600";
+
+        if (hasAnswered) {
+          if (discussMode) {
+            if (idx === chosen) {
+              stateClasses = "option-selected text-white";
+              badgeClasses = "bg-amber-400 text-slate-950 border-amber-200";
+            } else {
+              stateClasses = "bg-slate-900/45 border-slate-800 text-slate-400 opacity-75";
+            }
+          } else if (idx === q.correctIndex) {
+            stateClasses = "option-correct text-white";
+            badgeClasses = "bg-emerald-400 text-slate-950 border-emerald-200";
+          } else if (idx === chosen && idx !== q.correctIndex) {
+            stateClasses = "option-wrong text-white";
+            badgeClasses = "bg-rose-400 text-slate-950 border-rose-200";
+          } else {
+            stateClasses = "bg-slate-900/45 border-slate-800 text-slate-400 opacity-70";
+          }
+        }
+
+        const textSizeClass = boardMode ? "text-lg sm:text-xl font-bold" : "text-sm sm:text-base font-semibold";
+        const badgeSizeClass = boardMode ? "w-12 h-12 text-lg" : "w-10 h-10 text-sm";
+
+        btn.className = `option-card w-full text-left ${boardMode ? "p-5" : "p-4"} rounded-2xl border flex items-center gap-4 cursor-pointer ${stateClasses}`;
+        btn.innerHTML = `
+          <span class="${badgeSizeClass} rounded-xl border flex items-center justify-center font-black shrink-0 ${badgeClasses}">
+            ${letter}
+          </span>
+          <span class="${textSizeClass} leading-snug flex-1">${optText}</span>
+          <span class="text-lg font-black shrink-0">
+            ${
+              hasAnswered && !discussMode && idx === q.correctIndex
+                ? "✓"
+                : hasAnswered && !discussMode && idx === chosen && idx !== q.correctIndex
+                ? "✕"
+                : hasAnswered && discussMode && idx === chosen
+                ? "★"
+                : ""
+            }
+          </span>
+        `;
+
+        btn.onclick = () => selectOption(idx);
+        container.appendChild(btn);
+      });
+
+      const expBox = document.getElementById("explanationBox");
+      const expTitle = document.getElementById("explanationTitle");
+      const expText = document.getElementById("explanationText");
+
+      if (hasAnswered) {
+        expBox.classList.remove("hidden");
+        if (discussMode) {
+          expBox.className = "mt-5 p-4 sm:p-5 rounded-2xl border bg-amber-500/10 border-amber-400/40";
+          expTitle.className = "font-black text-base sm:text-lg uppercase tracking-wide text-amber-300";
+          expTitle.textContent = `★ ОҚУШЫЛАР ТАҢДАУЫ: ${letters[chosen]} НҰСҚАСЫ БЕЛГІЛЕНДІ`;
+          expText.textContent = "Талқылау аяқталған соң «ТАЛҚЫЛАУ РЕЖИМІН» өшіріп, дұрыс жауап пен физикалық түсіндірмені бірден аша аласыз.";
+        } else {
+          const isRight = chosen === q.correctIndex;
+          expBox.className = isRight
+            ? "mt-5 p-4 sm:p-5 rounded-2xl border bg-emerald-500/10 border-emerald-400/40"
+            : "mt-5 p-4 sm:p-5 rounded-2xl border bg-rose-500/10 border-rose-400/40";
+          expTitle.className = isRight
+            ? "font-black text-base sm:text-lg uppercase tracking-wide text-emerald-300"
+            : "font-black text-base sm:text-lg uppercase tracking-wide text-rose-300";
+          expTitle.textContent = isRight
+            ? "✓ ДҰРЫС ЖАУАП! ТАМАША ТҮСІНІК"
+            : `✕ ҚАТЕ ЖАУАП — ДҰРЫС НҰСҚА: ${letters[q.correctIndex]}`;
+          expText.textContent = q.explanation;
+        }
+      } else {
+        expBox.classList.add("hidden");
+      }
+
+      document.getElementById("prevBtn").disabled = currentIndex === 0;
+      document.getElementById("nextBtn").textContent =
+        currentIndex === questions.length - 1 ? "НӘТИЖЕНІ КӨРУ →" : "КЕЛЕСІ СҰРАҚ →";
+
+      renderQuestionNav();
+    }
+
+    // Жауап таңдау
+    function selectOption(idx) {
+      userAnswers[currentIndex] = idx;
+      const isRight = idx === questions[currentIndex].correctIndex;
+      if (discussMode) {
+        playTone(540, 0.1, "triangle");
+      } else if (isRight) {
+        playTone(660, 0.14, "triangle");
+        setTimeout(() => playTone(880, 0.16, "triangle"), 90);
+      } else {
+        playTone(240, 0.22, "sawtooth");
+      }
+      renderQuestion();
+      updateScoreboard();
+    }
+
+    // Ұпай есептегішін жаңарту
+    function updateScoreboard() {
+      const score = userAnswers.reduce((acc, ans, i) => acc + (ans === questions[i].correctIndex ? 1 : 0), 0);
+      document.getElementById("scoreDisplay").textContent = score;
+      document.getElementById("totalDisplay").textContent = questions.length;
+    }
+
+    function toggleHint() {
+      hintVisible = !hintVisible;
+      renderQuestion();
+      playTone(500, 0.08, "sine");
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundToggleBtn").textContent = soundEnabled ? "🔊 ДЫБЫС: ҚОСУЛЫ" : "🔇 ДЫБЫС: ӨШІРУЛІ";
+      if (soundEnabled) playTone(587, 0.1, "sine");
+    }
+
+    function toggleDiscussMode() {
+      discussMode = !discussMode;
+      const btn = document.getElementById("discussToggleBtn");
+      const dockBtn = document.getElementById("dockDiscussBtn");
+      const badge = document.getElementById("teacherLockBadge");
+
+      if (btn) {
+        btn.classList.toggle("bg-amber-500/35", discussMode);
+        btn.classList.toggle("text-white", discussMode);
+      }
+      if (dockBtn) {
+        dockBtn.classList.toggle("active", discussMode);
+      }
+      if (badge) {
+        badge.classList.toggle("hidden", !discussMode);
+      }
+
+      renderQuestion();
+      playTone(discussMode ? 520 : 400, 0.1, "triangle");
+    }
+
+    function clearCurrentAnswer() {
+      userAnswers[currentIndex] = null;
+      hintVisible = false;
+      renderQuestion();
+      updateScoreboard();
+      playTone(340, 0.08, "sine");
+    }
+
+    function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    function toggleBoardMode() {
+      boardMode = !boardMode;
+      document.body.classList.toggle("board-mode", boardMode);
+      const btn = document.getElementById("boardModeBtn");
+      if (btn) {
+        btn.textContent = boardMode ? "✓ ТАҚТА РЕЖИМІ ҚОСУЛЫ" : "🖥️ ТАҚТА РЕЖИМІ";
+      }
+      renderQuestion();
+      playTone(boardMode ? 620 : 440, 0.12, "triangle");
+    }
+
+    function prevQuestion() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        hintVisible = false;
+        renderQuestion();
+        playTone(430, 0.08, "sine");
+      }
+    }
+
+    function nextQuestion() {
+      if (currentIndex < questions.length - 1) {
+        currentIndex++;
+        hintVisible = false;
+        renderQuestion();
+        playTone(520, 0.08, "sine");
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      const score = userAnswers.reduce((acc, ans, i) => acc + (ans === questions[i].correctIndex ? 1 : 0), 0);
+      const percent = Math.round((score / questions.length) * 100);
+
+      let grade = "ҚАНАҒАТТАНАРЛЫҚ";
+      let msg = "Негізгі формулаларды қайталап, кеңестерге сүйене отырып тағы бір рет орындап көріңіз.";
+      if (percent >= 90) {
+        grade = "ҮЗДІК (5)";
+        msg = "Керемет нәтиже! Бүкіләлемдік тартылыс заңының физикалық мағынасы мен есеп шығару тәсілдерін өте жақсы меңгергенсіз.";
+      } else if (percent >= 70) {
+        grade = "ЖАҚСЫ (4)";
+        msg = "Жақсы нәтиже! Кейбір сұрақтардың түсіндірмесін қарап шықсаңыз, көрсеткішті одан да жоғарылата аласыз.";
+      } else if (percent >= 50) {
+        grade = "ОРТАША (3)";
+        msg = "Базалық түсінік бар, бірақ шамалардың тәуелділігі мен формула түрлендірулерін пысықтау қажет.";
+      }
+
+      document.getElementById("quizSection").classList.add("hidden");
+      document.getElementById("resultSection").classList.remove("hidden");
+      document.getElementById("finalScore").textContent = `${score} / ${questions.length}`;
+      document.getElementById("finalPercent").textContent = `${percent}%`;
+      document.getElementById("finalGrade").textContent = grade;
+      document.getElementById("resultMessage").textContent = msg;
+      playTone(700, 0.16, "triangle");
+    }
+
+    function reviewQuestions() {
+      document.getElementById("resultSection").classList.add("hidden");
+      document.getElementById("quizSection").classList.remove("hidden");
+      currentIndex = 0;
+      hintVisible = false;
+      renderQuestion();
+    }
+
+    function restartQuiz() {
+      userAnswers = new Array(questions.length).fill(null);
+      currentIndex = 0;
+      hintVisible = false;
+      discussMode = false;
+      document.getElementById("teacherLockBadge").classList.add("hidden");
+      document.getElementById("resultSection").classList.add("hidden");
+      document.getElementById("quizSection").classList.remove("hidden");
+      renderQuestion();
+      updateScoreboard();
+      playTone(580, 0.12, "triangle");
+    }
+
+    // Тақтадағы жылжымалы панельді сүйреу
+    function initFloatingDockDrag() {
+      const dock = document.getElementById("boardFloatingDock");
+      const handle = document.getElementById("dockDragHandle");
+      if (!dock || !handle) return;
+
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let originLeft = null;
+      let originTop = null;
+
+      function onStart(clientX, clientY) {
+        const rect = dock.getBoundingClientRect();
+        dragging = true;
+        startX = clientX;
+        startY = clientY;
+        originLeft = rect.left;
+        originTop = rect.top;
+        dock.style.right = "auto";
+        dock.style.bottom = "auto";
+        dock.style.left = `${originLeft}px`;
+        dock.style.top = `${originTop}px`;
+      }
+
+      function onMove(clientX, clientY) {
+        if (!dragging) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+        const maxX = Math.max(8, window.innerWidth - dock.offsetWidth - 8);
+        const maxY = Math.max(8, window.innerHeight - dock.offsetHeight - 8);
+        const nextX = Math.min(maxX, Math.max(8, originLeft + dx));
+        const nextY = Math.min(maxY, Math.max(8, originTop + dy));
+        dock.style.left = `${nextX}px`;
+        dock.style.top = `${nextY}px`;
+      }
+
+      function onEnd() {
+        dragging = false;
+      }
+
+      handle.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        onStart(e.clientX, e.clientY);
+      });
+      window.addEventListener("mousemove", (e) => onMove(e.clientX, e.clientY));
+      window.addEventListener("mouseup", onEnd);
+
+      handle.addEventListener("touchstart", (e) => {
+        if (e.touches.length > 0) {
+          onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+      window.addEventListener("touchmove", (e) => {
+        if (dragging && e.touches.length > 0) {
+          onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+      window.addEventListener("touchend", onEnd);
+    }
+
+    // Пернетақта арқылы басқару
+    document.addEventListener("keydown", (e) => {
+      if (["1", "2", "3", "4"].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (idx < questions[currentIndex].options.length) {
+          selectOption(idx);
+        }
+      } else if (e.key === "ArrowRight") {
+        nextQuestion();
+      } else if (e.key === "ArrowLeft") {
+        prevQuestion();
+      } else if (e.key.toLowerCase() === "h") {
+        toggleHint();
+      }
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      createStarfield();
+      initFloatingDockDrag();
+      renderQuestion();
+      updateScoreboard();
+    });
+  </script>
+</body>
+</html>
