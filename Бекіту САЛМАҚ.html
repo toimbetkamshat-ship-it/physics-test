@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ғарыштық миссия: Салмақ пен салмақсыздық</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts with full Kazakh Cyrillic support -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Rubik:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --neon-cyan: #00f2fe;
+      --neon-purple: #a855f7;
+      --neon-gold: #fbbf24;
+      --neon-green: #22c55e;
+      --neon-red: #ef4444;
+      --deep-space: #070b24;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Montserrat', 'Rubik', sans-serif;
+      background-color: var(--deep-space);
+      color: #ffffff;
+    }
+
+    /* Fullscreen Cosmic & FX Canvases */
+    #spaceCanvas, #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #spaceCanvas { z-index: 0; }
+    #fxCanvas { z-index: 55; pointer-events: none; }
+
+    /* Screen Edge Flash Overlay (Green / Red) */
+    #screenFlash {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+      opacity: 0;
+    }
+    #screenFlash.flash-correct {
+      background: radial-gradient(circle at center, rgba(34, 197, 94, 0.05) 35%, rgba(34, 197, 94, 0.55) 100%);
+      animation: flashPulse 0.65s ease-out forwards;
+    }
+    #screenFlash.flash-wrong {
+      background: radial-gradient(circle at center, rgba(239, 68, 68, 0.08) 35%, rgba(239, 68, 68, 0.6) 100%);
+      animation: flashPulse 0.55s ease-out forwards;
+    }
+    @keyframes flashPulse {
+      0% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* Glassmorphism HUD & Modals */
+    .glass-hud {
+      background: linear-gradient(135deg, rgba(14, 21, 58, 0.88), rgba(30, 17, 74, 0.85));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 2px solid rgba(0, 242, 254, 0.35);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .glass-modal {
+      background: linear-gradient(155deg, rgba(14, 22, 62, 0.96), rgba(35, 15, 84, 0.96));
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 2.5px solid rgba(0, 242, 254, 0.6);
+      box-shadow:
+        0 0 60px rgba(0, 242, 254, 0.32),
+        0 0 95px rgba(168, 85, 247, 0.25),
+        0 25px 75px rgba(0, 0, 0, 0.82),
+        inset 0 1px 2px rgba(255, 255, 255, 0.3);
+    }
+
+    /* Neon Text Glows */
+    .glow-cyan { text-shadow: 0 0 14px rgba(0, 242, 254, 0.9), 0 0 32px rgba(0, 242, 254, 0.45); }
+    .glow-gold { text-shadow: 0 0 16px rgba(251, 191, 36, 0.95), 0 0 38px rgba(245, 158, 11, 0.6); }
+    .glow-purple { text-shadow: 0 0 16px rgba(168, 85, 247, 0.95), 0 0 36px rgba(168, 85, 247, 0.55); }
+
+    /* Arcade 3D Answer Buttons */
+    .arcade-btn {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(46, 66, 145, 0.95) 0%, rgba(22, 31, 82, 0.98) 100%);
+      border: 2.5px solid rgba(0, 242, 254, 0.5);
+      box-shadow: 0 6px 0 rgba(9, 14, 42, 0.95), 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.28);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, border-color 0.2s ease, background 0.2s ease;
+      cursor: pointer;
+    }
+
+    .arcade-btn::after, .arcade-cta::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -130%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+      transform: skewX(-20deg);
+      transition: left 0.55s ease;
+      pointer-events: none;
+    }
+
+    .arcade-btn:hover:not(:disabled)::after, .arcade-cta:hover::after {
+      left: 145%;
+    }
+
+    .arcade-btn:hover:not(:disabled) {
+      transform: translateY(-4px) scale(1.015);
+      border-color: var(--neon-cyan);
+      background: linear-gradient(180deg, rgba(60, 88, 186, 0.97) 0%, rgba(30, 48, 118, 0.98) 100%);
+      box-shadow: 0 9px 0 rgba(9, 14, 42, 0.95), 0 0 32px rgba(0, 242, 254, 0.6), inset 0 1px 2px rgba(255, 255, 255, 0.42);
+    }
+
+    .arcade-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(9, 14, 42, 0.95), 0 4px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .arcade-btn.btn-correct {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%) !important;
+      border-color: #bbf7d0 !important;
+      box-shadow: 0 6px 0 #14532d, 0 0 38px rgba(34, 197, 94, 0.85) !important;
+      transform: scale(1.02);
+    }
+
+    .arcade-btn.btn-wrong {
+      background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%) !important;
+      border-color: #fecaca !important;
+      box-shadow: 0 4px 0 #7f1d1d, 0 0 28px rgba(239, 68, 68, 0.75) !important;
+      opacity: 0.72;
+    }
+
+    /* Golden / Neon CTA Buttons */
+    .arcade-cta {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+      color: #0f172a;
+      border: 2.5px solid #fef9c3;
+      box-shadow: 0 6px 0 #92400e, 0 0 34px rgba(251, 191, 36, 0.65);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
+      cursor: pointer;
+    }
+
+    .arcade-cta:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 9px 0 #92400e, 0 0 46px rgba(251, 191, 36, 0.9);
+    }
+
+    .arcade-cta:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #92400e, 0 0 20px rgba(251, 191, 36, 0.6);
+    }
+
+    /* Planet Nodes & Floating Animation */
+    .planet-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
+    }
+    .planet-node.active {
+      cursor: pointer;
+      z-index: 22;
+      filter: drop-shadow(0 0 18px rgba(0, 242, 254, 0.85));
+    }
+    .planet-node.active:hover {
+      transform: translate(-50%, -50%) scale(1.14);
+    }
+    .planet-node.completed {
+      filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.75));
+    }
+    .planet-node.locked {
+      opacity: 0.72;
+      filter: saturate(0.75);
+    }
+
+    .planet-orb {
+      animation: floatOrb 3.2s ease-in-out infinite;
+    }
+    @keyframes floatOrb {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.95; }
+      100% { transform: scale(1.52); opacity: 0; }
+    }
+
+    /* Flowing Energy Path Animation */
+    .path-energy-flow {
+      animation: dashFlow 1.2s linear infinite;
+    }
+    @keyframes dashFlow {
+      from { stroke-dashoffset: 40; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* 3D-style Astronaut Sprite & Jetpack */
+    #astronaut {
+      position: absolute;
+      z-index: 30;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      filter: drop-shadow(0 10px 18px rgba(0, 242, 254, 0.45));
+    }
+    #astronaut.idle-bob {
+      animation: astroBob 2.4s ease-in-out infinite;
+    }
+    @keyframes astroBob {
+      0%, 100% { transform: translate(-50%, -50%) translateY(0px) rotate(-2deg); }
+      50% { transform: translate(-50%, -50%) translateY(-10px) rotate(3deg); }
+    }
+    #astronaut .jet-flame {
+      opacity: 0;
+      transform-origin: center top;
+      transition: opacity 0.15s ease;
+    }
+    #astronaut.flying .jet-flame {
+      opacity: 1;
+      animation: flameFlicker 0.12s infinite alternate;
+    }
+    @keyframes flameFlicker {
+      0% { transform: scaleY(0.85) scaleX(0.9); }
+      100% { transform: scaleY(1.35) scaleX(1.15); }
+    }
+    #astronaut.shock-anim {
+      animation: astroShock 0.55s ease-in-out;
+    }
+    @keyframes astroShock {
+      0%, 100% { transform: translate(-50%, -50%) translateX(0); filter: drop-shadow(0 0 24px #ef4444); }
+      20% { transform: translate(-50%, -50%) translateX(-10px) rotate(-8deg); }
+      40% { transform: translate(-50%, -50%) translateX(10px) rotate(8deg); }
+      60% { transform: translate(-50%, -50%) translateX(-7px) rotate(-5deg); }
+      80% { transform: translate(-50%, -50%) translateX(7px) rotate(5deg); }
+    }
+
+    /* Finish Cosmic Portal */
+    #finishPortal {
+      position: absolute;
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+      z-index: 25;
+      pointer-events: none;
+      transition: transform 0.85s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.6s ease;
+    }
+    #finishPortal.portal-open {
+      transform: translate(-50%, -50%) scale(1.2);
+      opacity: 1;
+    }
+    .portal-spin {
+      animation: spinSlow 4s linear infinite;
+    }
+    .portal-spin-rev {
+      animation: spinSlow 2.6s linear infinite reverse;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Spaceship Flyby */
+    #spaceship {
+      position: fixed;
+      top: 16%;
+      left: -260px;
+      z-index: 35;
+      pointer-events: none;
+      opacity: 0;
+    }
+    #spaceship.fly-now {
+      animation: shipFlyby 3.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+    @keyframes shipFlyby {
+      0%   { left: -240px; top: 22%; opacity: 0; transform: rotate(-6deg) scale(0.85); }
+      15%  { opacity: 1; }
+      50%  { top: 14%; transform: rotate(2deg) scale(1.08); }
+      85%  { opacity: 1; }
+      100% { left: calc(100vw + 260px); top: 20%; opacity: 0; transform: rotate(6deg) scale(0.9); }
+    }
+
+    /* Giant Golden Star Celebration */
+    #bigStarOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.2);
+    }
+    #bigStarOverlay.pop-star {
+      animation: bigStarPop 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes bigStarPop {
+      0%   { opacity: 0; transform: scale(0.15) rotate(-35deg); }
+      30%  { opacity: 1; transform: scale(1.22) rotate(8deg); }
+      65%  { opacity: 1; transform: scale(1.0) rotate(0deg); }
+      100% { opacity: 0; transform: scale(1.45) rotate(18deg); }
+    }
+
+    /* Card Shake, Score Pop, Combo Pop */
+    .card-shake {
+      animation: cardShake 0.42s ease-in-out;
+    }
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .score-pop {
+      animation: scorePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes scorePop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.38); color: #fef08a; }
+      100% { transform: scale(1); }
+    }
+
+    .combo-pop {
+      animation: comboPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes comboPop {
+      0% { transform: scale(0.4); opacity: 0; }
+      70% { transform: scale(1.18); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Progress Bar Shine */
+    .progress-shine {
+      background: linear-gradient(90deg, #00f2fe 0%, #a855f7 50%, #fbbf24 100%);
+      box-shadow: 0 0 18px rgba(0, 242, 254, 0.75);
+      transition: width 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+  </style>
+</head>
+<body>
+  <!-- Cosmic Animated Background & Foreground FX Canvases -->
+  <canvas id="spaceCanvas"></canvas>
+  <canvas id="fxCanvas"></canvas>
+  <div id="screenFlash"></div>
+
+  <!-- Flying Spaceship Element -->
+  <div id="spaceship">
+    <svg width="170" height="80" viewBox="0 0 170 80" fill="none">
+      <!-- Engine Plasma Trail -->
+      <path d="M5 40 L48 28 L42 40 L48 52 Z" fill="url(#shipFlame)" opacity="0.95"/>
+      <!-- Wings -->
+      <path d="M56 26 L36 6 L84 22 Z" fill="#a855f7" stroke="#e9d5ff" stroke-width="2"/>
+      <path d="M56 54 L36 74 L84 58 Z" fill="#a855f7" stroke="#e9d5ff" stroke-width="2"/>
+      <!-- Main Hull -->
+      <path d="M44 40 C44 22, 88 18, 124 24 C146 28, 164 35, 164 40 C164 45, 146 52, 124 56 C88 62, 44 58, 44 40 Z" fill="url(#shipHull)" stroke="#bae6fd" stroke-width="2.5"/>
+      <!-- Cockpit Glass -->
+      <ellipse cx="116" cy="39" rx="22" ry="10" fill="url(#shipGlass)" stroke="#67e8f9" stroke-width="2"/>
+      <ellipse cx="122" cy="36" rx="9" ry="3.5" fill="#ffffff" opacity="0.55"/>
+      <!-- Accent Stripe -->
+      <path d="M56 40 H86" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+      <defs>
+        <linearGradient id="shipFlame" x1="5" y1="40" x2="48" y2="40" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#00f2fe" stop-opacity="0"/>
+          <stop offset="55%" stop-color="#38bdf8"/>
+          <stop offset="100%" stop-color="#fef08a"/>
+        </linearGradient>
+        <linearGradient id="shipHull" x1="44" y1="20" x2="164" y2="60" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#e2e8f0"/>
+          <stop offset="50%" stop-color="#cbd5e1"/>
+          <stop offset="100%" stop-color="#64748b"/>
+        </linearGradient>
+        <linearGradient id="shipGlass" x1="94" y1="29" x2="138" y2="49" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#00f2fe"/>
+          <stop offset="100%" stop-color="#1d4ed8"/>
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
+
+  <!-- Giant Golden Star Overlay (Correct Answer Celebration) -->
+  <div id="bigStarOverlay">
+    <div class="relative flex items-center justify-center">
+      <svg width="260" height="260" viewBox="0 0 260 260" class="portal-spin absolute opacity-55">
+        <g stroke="#fde047" stroke-width="4" stroke-linecap="round">
+          <line x1="130" y1="10" x2="130" y2="42"/>
+          <line x1="130" y1="218" x2="130" y2="250"/>
+          <line x1="10" y1="130" x2="42" y2="130"/>
+          <line x1="218" y1="130" x2="250" y2="130"/>
+          <line x1="45" y1="45" x2="68" y2="68"/>
+          <line x1="192" y1="192" x2="215" y2="215"/>
+          <line x1="215" y1="45" x2="192" y2="68"/>
+          <line x1="68" y1="192" x2="45" y2="215"/>
+        </g>
+      </svg>
+      <svg width="200" height="200" viewBox="0 0 200 200" fill="none" class="drop-shadow-[0_0_45px_rgba(251,191,36,0.95)]">
+        <defs>
+          <linearGradient id="bigStarGrad" x1="30" y1="20" x2="170" y2="180" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fef9c3"/>
+            <stop offset="45%" stop-color="#fbbf24"/>
+            <stop offset="100%" stop-color="#ea580c"/>
+          </linearGradient>
+        </defs>
+        <path d="M100 14 L126 68 L186 76 L142 118 L153 178 L100 149 L47 178 L58 118 L14 76 L74 68 Z"
+              fill="url(#bigStarGrad)" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+        <text x="100" y="117" text-anchor="middle" fill="#ffffff" font-family="Montserrat, sans-serif" font-weight="900" font-size="38"
+              style="paint-order: stroke; stroke: #92400e; stroke-width: 5px;">+1</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION WRAPPER -->
+  <div class="relative z-10 flex flex-col w-full h-full">
+
+    <!-- TOP HUD PANEL -->
+    <header class="w-full px-3 sm:px-6 pt-3 pb-2 shrink-0 z-30">
+      <div class="glass-hud rounded-2xl sm:rounded-3xl px-4 sm:px-6 py-2.5 sm:py-3.5 max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <!-- Left: Subject & Game Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-purple-600 flex items-center justify-center shadow-[0_0_20px_rgba(0,242,254,0.55)] border border-white/30 shrink-0">
+            <span class="text-2xl sm:text-3xl">🚀</span>
+          </div>
+          <div>
+            <div class="text-xs sm:text-sm font-extrabold tracking-widest uppercase text-cyan-300 glow-cyan">
+              9-СЫНЫП · ФИЗИКА
+            </div>
+            <h1 class="text-lg sm:text-2xl md:text-3xl font-black tracking-tight text-white leading-tight">
+              Ғарыш әлеміне саяхат
+            </h1>
+          </div>
+        </div>
+
+        <!-- Center: Progress Bar -->
+        <div class="flex-1 min-w-[200px] max-w-md mx-auto">
+          <div class="flex items-center justify-between text-xs sm:text-base font-extrabold mb-1.5">
+            <span class="text-purple-200">Миссия прогресі</span>
+            <span id="hudProgressPct" class="text-cyan-300 glow-cyan">0%</span>
+          </div>
+          <div class="w-full h-4 sm:h-5 rounded-full bg-slate-900/90 border border-cyan-400/40 p-0.5 overflow-hidden shadow-inner">
+            <div id="hudProgressBar" class="progress-shine h-full rounded-full" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Right: Question Counter, Score & Sound Toggle -->
+        <div class="flex items-center gap-2.5 sm:gap-3.5">
+          <!-- Question Count -->
+          <div class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-2xl bg-indigo-950/85 border border-purple-400/50 text-center">
+            <div class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-purple-300">Сұрақ</div>
+            <div id="hudQuestionNum" class="text-lg sm:text-2xl font-black text-white leading-tight">1/10</div>
+          </div>
+
+          <!-- Score Badge -->
+          <div class="px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-2xl bg-amber-500/20 border-2 border-amber-400/65 text-center shadow-[0_0_20px_rgba(251,191,36,0.28)]">
+            <div class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-200">Ұпай</div>
+            <div id="hudScore" class="text-lg sm:text-2xl font-black text-amber-300 glow-gold leading-tight">0 балл</div>
+          </div>
+
+          <!-- Sound On/Off Button -->
+          <button id="soundToggleBtn" type="button" title="Дыбысты қосу/өшіру"
+                  class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-slate-900/85 hover:bg-cyan-500/25 border-2 border-cyan-400/50 flex items-center justify-center transition-all cursor-pointer shadow-lg">
+            <svg id="soundOnIcon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#00f2fe" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="soundOffIcon" class="hidden" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- INTERACTIVE SPACE MAP STAGE -->
+    <main id="mapStage" class="relative flex-1 w-full overflow-hidden">
+      <!-- Glowing Space Path SVG -->
+      <svg id="pathSvg" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+
+      <!-- 10 Planets Layer -->
+      <div id="planetsLayer" class="absolute inset-0 w-full h-full"></div>
+
+      <!-- Cosmic Portal on Final 10th Planet -->
+      <div id="finishPortal">
+        <svg width="150" height="150" viewBox="0 0 150 150" fill="none">
+          <defs>
+            <radialGradient id="portalCore" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="35%" stop-color="#00f2fe"/>
+              <stop offset="70%" stop-color="#a855f7"/>
+              <stop offset="100%" stop-color="#a855f7" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="75" cy="75" r="70" fill="url(#portalCore)" opacity="0.88"/>
+          <g class="portal-spin" style="transform-origin: 75px 75px;">
+            <circle cx="75" cy="75" r="56" stroke="#fde047" stroke-width="4" stroke-dasharray="18 12" opacity="0.9"/>
+          </g>
+          <g class="portal-spin-rev" style="transform-origin: 75px 75px;">
+            <circle cx="75" cy="75" r="40" stroke="#00f2fe" stroke-width="4.5" stroke-dasharray="14 10"/>
+          </g>
+          <circle cx="75" cy="75" r="20" fill="#ffffff" opacity="0.92"/>
+        </svg>
+      </div>
+
+      <!-- 3D-Style Cute Modern Astronaut SVG -->
+      <div id="astronaut" class="idle-bob">
+        <svg width="86" height="104" viewBox="0 0 86 104" fill="none">
+          <defs>
+            <linearGradient id="suitGrad" x1="20" y1="10" x2="66" y2="85" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="60%" stop-color="#e2e8f0"/>
+              <stop offset="100%" stop-color="#94a3b8"/>
+            </linearGradient>
+            <radialGradient id="visorGrad" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#67e8f9"/>
+              <stop offset="45%" stop-color="#0ea5e9"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </radialGradient>
+            <linearGradient id="flameGrad" x1="43" y1="68" x2="43" y2="102" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="35%" stop-color="#fbbf24"/>
+              <stop offset="75%" stop-color="#f97316"/>
+              <stop offset="100%" stop-color="#00f2fe" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Jetpack Flames (visible during flight) -->
+          <g class="jet-flame">
+            <path d="M29 72 Q34 102 39 72 Z" fill="url(#flameGrad)"/>
+            <path d="M47 72 Q52 102 57 72 Z" fill="url(#flameGrad)"/>
+            <path d="M35 72 Q43 104 51 72 Z" fill="#00f2fe" opacity="0.75"/>
+          </g>
+
+          <!-- Jetpack Backpack -->
+          <rect x="20" y="42" width="46" height="30" rx="10" fill="#475569" stroke="#94a3b8" stroke-width="2"/>
+          <rect x="26" y="68" width="12" height="6" rx="2" fill="#f97316"/>
+          <rect x="48" y="68" width="12" height="6" rx="2" fill="#f97316"/>
+
+          <!-- Legs & Boots -->
+          <rect x="29" y="65" width="11" height="17" rx="5" fill="url(#suitGrad)" stroke="#cbd5e1" stroke-width="1.5"/>
+          <rect x="46" y="65" width="11" height="17" rx="5" fill="url(#suitGrad)" stroke="#cbd5e1" stroke-width="1.5"/>
+          <rect x="27" y="76" width="14" height="9" rx="4" fill="#f97316" stroke="#fed7aa" stroke-width="1.5"/>
+          <rect x="45" y="76" width="14" height="9" rx="4" fill="#f97316" stroke="#fed7aa" stroke-width="1.5"/>
+
+          <!-- Arms -->
+          <path d="M25 48 C14 45, 10 38, 12 33 C14 29, 20 32, 26 40 Z" fill="url(#suitGrad)" stroke="#cbd5e1" stroke-width="1.5"/>
+          <circle cx="12" cy="34" r="4.5" fill="#f97316"/>
+          <path d="M61 48 C72 45, 76 38, 74 33 C72 29, 66 32, 60 40 Z" fill="url(#suitGrad)" stroke="#cbd5e1" stroke-width="1.5"/>
+          <circle cx="74" cy="34" r="4.5" fill="#f97316"/>
+
+          <!-- Torso Suit -->
+          <rect x="26" y="40" width="34" height="29" rx="12" fill="url(#suitGrad)" stroke="#ffffff" stroke-width="2"/>
+          <!-- Chest Control Panel -->
+          <rect x="34" y="47" width="18" height="11" rx="4" fill="#1e293b" stroke="#00f2fe" stroke-width="1.5"/>
+          <circle cx="39" cy="52.5" r="2.2" fill="#22c55e"/>
+          <circle cx="47" cy="52.5" r="2.2" fill="#fbbf24"/>
+          <!-- Orange Belt -->
+          <rect x="27" y="61" width="32" height="5" rx="2.5" fill="#f97316"/>
+
+          <!-- Helmet -->
+          <circle cx="43" cy="25" r="21" fill="url(#suitGrad)" stroke="#ffffff" stroke-width="2.5"/>
+          <!-- Ear Pods -->
+          <rect x="19" y="20" width="6" height="11" rx="3" fill="#6366f1" stroke="#c7d2fe" stroke-width="1.5"/>
+          <rect x="61" y="20" width="6" height="11" rx="3" fill="#6366f1" stroke="#c7d2fe" stroke-width="1.5"/>
+          <!-- Visor -->
+          <rect x="27" y="12" width="32" height="24" rx="11" fill="url(#visorGrad)" stroke="#38bdf8" stroke-width="2"/>
+          <!-- Cute Visor Glint -->
+          <ellipse cx="36" cy="18" rx="6" ry="3" transform="rotate(-18 36 18)" fill="#ffffff" opacity="0.65"/>
+          <circle cx="48" cy="28" r="2" fill="#ffffff" opacity="0.5"/>
+        </svg>
+      </div>
+
+      <!-- Bottom Floating Action Bar (when user peeks at the map) -->
+      <div id="mapActionBar" class="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 transition-all duration-300 opacity-0 pointer-events-none">
+        <button id="openQuestionBtn" type="button"
+                class="arcade-cta px-7 sm:px-10 py-3.5 sm:py-4 rounded-2xl text-lg sm:text-2xl font-black tracking-wide flex items-center gap-3">
+          <span>🪐</span>
+          <span id="openQuestionBtnText">1-ғаламшар сұрағын ашу</span>
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- START SCREEN OVERLAY -->
+  <div id="startOverlay" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md">
+    <div class="glass-modal rounded-3xl max-w-2xl w-full p-6 sm:p-10 text-center relative overflow-hidden">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-sm sm:text-base tracking-widest uppercase mb-4">
+        <span>⚡</span> 9-СЫНЫП · ФИЗИКА
+      </div>
+
+      <h2 class="text-3xl sm:text-5xl font-black text-white glow-cyan leading-tight mb-3">
+        ҒАРЫШТЫҚ МИССИЯ:
+        <span class="block text-amber-300 glow-gold mt-1">САЛМАҚ ПЕН САЛМАҚСЫЗДЫҚ</span>
+      </h2>
+
+      <p class="text-base sm:text-xl text-indigo-100 font-semibold leading-relaxed mb-7 max-w-xl mx-auto">
+        10 ғажайып ғаламшардан өтіп, физикалық есептерді дұрыс шеш! Әр дұрыс жауап ғарышкердің реактивті қозғалтқышын іске қосып, <span class="text-amber-300 font-extrabold">+1 балл</span> сыйлайды.
+      </p>
+
+      <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-8 text-center">
+        <div class="rounded-2xl bg-slate-900/75 border border-cyan-400/40 p-3 sm:p-4">
+          <div class="text-2xl sm:text-3xl font-black text-cyan-300">10</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-200 mt-0.5">Ғаламшар</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/75 border border-purple-400/40 p-3 sm:p-4">
+          <div class="text-2xl sm:text-3xl font-black text-purple-300">10 балл</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-200 mt-0.5">Максималды</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/75 border border-amber-400/40 p-3 sm:p-4">
+          <div class="text-2xl sm:text-3xl font-black text-amber-300">🏆</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-200 mt-0.5">Алтын кубок</div>
+        </div>
+      </div>
+
+      <button id="startMissionBtn" type="button"
+              class="arcade-cta w-full sm:w-auto px-12 py-4 sm:py-5 rounded-2xl text-xl sm:text-3xl font-black tracking-wide uppercase">
+        МИССИЯНЫ БАСТАУ 🚀
+      </button>
+    </div>
+  </div>
+
+  <!-- QUESTION MODAL -->
+  <div id="questionModal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-6 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
+    <div id="questionCard" class="glass-modal rounded-3xl max-w-4xl w-full p-5 sm:p-8 my-auto relative">
+      <!-- Top Row: Planet Badge, Combo & Map Peek Button -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-5">
+        <div class="flex items-center gap-3">
+          <div id="modalPlanetBadge" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center font-black text-2xl sm:text-3xl text-white border-2 border-white/60 shadow-lg shrink-0">
+            1
+          </div>
+          <div>
+            <div id="modalPlanetName" class="text-base sm:text-xl font-extrabold text-cyan-300 glow-cyan">
+              1-ғаламшар · Меркурий орбитасы
+            </div>
+            <div class="text-xs sm:text-sm font-bold text-purple-200">
+              Бір дұрыс жауапты таңда (+1 балл)
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <!-- Streak Combo Badge -->
+          <div id="streakBadge" class="hidden px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-sm sm:text-base shadow-[0_0_20px_rgba(245,158,11,0.75)]">
+            🔥 ҚАТАРЫНАН <span id="streakNum">2</span>!
+          </div>
+
+          <button id="peekMapBtn" type="button"
+                  class="px-4 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-cyan-400/45 text-cyan-200 text-sm sm:text-base font-bold transition cursor-pointer">
+            🗺️ Картаны көру
+          </button>
+        </div>
+      </div>
+
+      <!-- Question Text Box (Large, High-Contrast Typography) -->
+      <div class="rounded-2xl bg-slate-950/70 border-2 border-indigo-400/45 p-4 sm:p-6 mb-5 sm:mb-6 shadow-inner">
+        <p id="questionText" class="text-xl sm:text-2xl md:text-3xl font-extrabold text-white leading-snug">
+          Сұрақ мәтіні...
+        </p>
+      </div>
+
+      <!-- 4 Answer Options Grid -->
+      <div id="optionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 mb-5"></div>
+
+      <!-- Feedback Message Box -->
+      <div id="feedbackBox" class="hidden rounded-2xl p-4 sm:p-5 mb-5">
+        <div class="flex items-start gap-3.5">
+          <div id="feedbackIcon" class="text-3xl sm:text-4xl leading-none shrink-0">🌟</div>
+          <div>
+            <div id="feedbackTitle" class="text-lg sm:text-2xl font-black leading-snug">Жарайсың!</div>
+            <div id="feedbackDetail" class="text-base sm:text-lg font-bold opacity-95 mt-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Next Question Action Button -->
+      <div id="nextActionWrap" class="hidden justify-end">
+        <button id="nextQuestionBtn" type="button"
+                class="arcade-cta w-full sm:w-auto px-9 py-4 rounded-2xl text-xl sm:text-2xl font-black flex items-center justify-center gap-3">
+          <span id="nextQuestionBtnText">Келесі сұраққа өту</span>
+          <span>🚀</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY MODAL -->
+  <div id="victoryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
+    <div class="glass-modal rounded-3xl max-w-xl w-full p-6 sm:p-9 text-center my-auto relative border-amber-400/75">
+      <!-- Giant Animated Golden Trophy SVG -->
+      <div class="flex justify-center mb-3 relative">
+        <svg width="150" height="150" viewBox="0 0 140 140" fill="none" class="planet-orb drop-shadow-[0_0_32px_rgba(251,191,36,0.9)]">
+          <defs>
+            <linearGradient id="trophyGold" x1="30" y1="20" x2="110" y2="120" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fef9c3"/>
+              <stop offset="45%" stop-color="#fbbf24"/>
+              <stop offset="100%" stop-color="#d97706"/>
+            </linearGradient>
+          </defs>
+          <!-- Handles -->
+          <path d="M40 34 C18 34, 18 68, 44 68" stroke="url(#trophyGold)" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <path d="M100 34 C122 34, 122 68, 96 68" stroke="url(#trophyGold)" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <!-- Cup Body -->
+          <path d="M38 24 H102 V56 C102 78, 86 90, 70 90 C54 90, 38 78, 38 56 Z" fill="url(#trophyGold)" stroke="#fef08a" stroke-width="2.5"/>
+          <!-- Highlight -->
+          <path d="M48 34 V56 C48 66, 53 74, 59 78" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+          <!-- Star on Cup -->
+          <path d="M70 40 L74 50 L85 51 L77 58 L79 69 L70 63 L61 69 L63 58 L55 51 L66 50 Z" fill="#ffffff" opacity="0.95"/>
+          <!-- Stem -->
+          <rect x="63" y="88" width="14" height="20" fill="url(#trophyGold)"/>
+          <!-- Pedestal -->
+          <rect x="44" y="106" width="52" height="10" rx="4" fill="#d97706" stroke="#fef08a" stroke-width="1.5"/>
+          <rect x="36" y="116" width="68" height="12" rx="5" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+          <rect x="52" y="119" width="36" height="6" rx="2" fill="#fbbf24"/>
+        </svg>
+      </div>
+
+      <h2 class="text-3xl sm:text-5xl font-black text-amber-300 glow-gold tracking-wide uppercase">
+        МИССИЯ ОРЫНДАЛДЫ!
+      </h2>
+      <p id="victorySubtitle" class="text-cyan-200 font-bold text-base sm:text-xl mt-2 mb-6">
+        Сен барлық 10 ғаламшарды бағындырып, ғарыштық порталдан өттің!
+      </p>
+
+      <!-- 10-Point System Score Card -->
+      <div class="rounded-2xl bg-slate-900/85 border-2 border-amber-400/55 p-5 sm:p-6 mb-7">
+        <div class="text-xs sm:text-sm uppercase tracking-widest font-extrabold text-slate-300 mb-1">
+          10 БАЛДЫҚ ЖҮЙЕ БОЙЫНША НӘТИЖЕ
+        </div>
+        <div class="text-5xl sm:text-6xl font-black text-white glow-gold my-2">
+          <span id="finalScoreNum">10</span> <span class="text-3xl text-amber-300">/ 10 балл</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3.5 mt-5 pt-4 border-t border-white/15 text-base">
+          <div class="rounded-2xl bg-emerald-500/20 border border-emerald-400/45 p-3">
+            <div class="text-emerald-300 font-black text-2xl sm:text-3xl" id="finalCorrectCount">10 / 10</div>
+            <div class="text-slate-200 text-xs sm:text-sm font-bold">Дұрыс жауап саны</div>
+          </div>
+          <div class="rounded-2xl bg-cyan-500/20 border border-cyan-400/45 p-3">
+            <div class="text-cyan-300 font-black text-2xl sm:text-3xl" id="finalAccuracy">100%</div>
+            <div class="text-slate-200 text-xs sm:text-sm font-bold">Бірінші реттен дұрыс</div>
+          </div>
+        </div>
+      </div>
+
+      <button id="replayBtn" type="button" class="arcade-cta w-full sm:w-auto px-12 py-4 sm:py-5 rounded-2xl text-xl sm:text-2xl font-black tracking-wide uppercase">
+        ҚАЙТА ОЙНАУ 🔄
+      </button>
+    </div>
+  </div>
+
+  <!-- GAME ENGINE SCRIPT -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+         1. PHYSICS QUESTIONS DATA (EXACTLY AS PROVIDED - 9TH GRADE PHYSICS)
+         ========================================================================= */
+      const QUESTIONS = [
+        {
+          id: 1,
+          planetName: '1-ғаламшар · Меркурий орбитасы',
+          text: '1-сұрақ. Дененің салмағы дегеніміз не?',
+          options: [
+            { label: 'A', text: 'Дененің Жерге тартылу күші.' },
+            { label: 'Ә', text: 'Дененің Жерге тартылуы салдарынан тірекке немесе аспаға түсіретін күші.' },
+            { label: 'Б', text: 'Дененің инерттілігінің өлшемі.' },
+            { label: 'В', text: 'Дененің қозғалыс жылдамдығын өзгертетін күш.' }
+          ],
+          correctIndex: 1,
+          hint: 'Салмақ (P) — дененің Жерге тартылуы салдарынан тірекке немесе аспаға әсер ететін күші.'
+        },
+        {
+          id: 2,
+          planetName: '2-ғаламшар · Шолпан тұманы',
+          text: '2-сұрақ. Лифт тік жоғары қарай үдеумен қозғалғанда, ондағы жолаушының салмағы қалай өзгереді?',
+          options: [
+            { label: 'A', text: 'Салмағы артады (асқын салмақ байқалады).' },
+            { label: 'Ә', text: 'Салмағы кемиді.' },
+            { label: 'Б', text: 'Салмағы өзгермейді.' },
+            { label: 'В', text: 'Салмағы нөлге тең болады.' }
+          ],
+          correctIndex: 0,
+          hint: 'Тік жоғары үдеумен қозғалғанда P = m(g + a), сондықтан дененің салмағы артады (асқын салмақ).'
+        },
+        {
+          id: 3,
+          planetName: '3-ғаламшар · Көгілдір Жер',
+          text: '3-сұрақ. Еркін құлау кезіндегі дененің салмақсыздық күйіне қай тұжырым дұрыс сипаттама береді?',
+          options: [
+            { label: 'A', text: 'Дененің салмағы, массасы және оған әсер ететін ауырлық күші нөлге тең болады.' },
+            { label: 'Ә', text: 'Дененің салмағы нөлге тең, бірақ массасы мен ауырлық күші сақталады.' },
+            { label: 'Б', text: 'Массасы өзгермейді, бірақ ауырлық күші нөлге тең болады.' },
+            { label: 'В', text: 'Салмағы артады, ал массасы кемиді.' }
+          ],
+          correctIndex: 1,
+          hint: 'Салмақсыздықта P = 0, бірақ дененің массасы (m) мен ауырлық күші (F = mg) жоғалмайды.'
+        },
+        {
+          id: 4,
+          planetName: '4-ғаламшар · Қызыл Марс',
+          text: '4-сұрақ. Жер бетінде салмағы 500 Н болған бала лифт ішінде тік жоғары 5 м/с² үдеумен көтерілгенде, оның салмағы қанша есе артады? (g = 10 м/с²)',
+          options: [
+            { label: 'A', text: '0,5 есе' },
+            { label: 'Ә', text: '1,5 есе' },
+            { label: 'Б', text: '2 есе' },
+            { label: 'В', text: '5 есе' }
+          ],
+          correctIndex: 1,
+          hint: 'P / P₀ = (g + a) / g = (10 + 5) / 10 = 1,5 есе артады.'
+        },
+        {
+          id: 5,
+          planetName: '5-ғаламшар · Алып Юпитер',
+          text: '5-сұрақ. Массасы 50 кг парашютші парашют ашылғаннан кейін тік төмен бағытталған 3 м/с² үдеумен қозғалады. Оның салмағы қандай?',
+          options: [
+            { label: 'A', text: '650 Н' },
+            { label: 'Ә', text: '500 Н' },
+            { label: 'Б', text: '350 Н' },
+            { label: 'В', text: '150 Н' }
+          ],
+          correctIndex: 2,
+          hint: 'Тік төмен үдеумен қозғалғанда: P = m(g − a) = 50 · (10 − 3) = 350 Н.'
+        },
+        {
+          id: 6,
+          planetName: '6-ғаламшар · Сақиналы Сатурн',
+          text: '6-сұрақ. Дене тік төмен қарай үдеумен түсіп келе жатқанда, оның салмағы P = 200 Н, ал массасы m = 40 кг болды. Түсу үдеуі қандай?',
+          options: [
+            { label: 'A', text: '2 м/с²' },
+            { label: 'Ә', text: '5 м/с²' },
+            { label: 'Б', text: '8 м/с²' },
+            { label: 'В', text: '10 м/с²' }
+          ],
+          correctIndex: 1,
+          hint: 'P = m(g − a) ⇒ 200 = 40 · (10 − a) ⇒ 10 − a = 5 ⇒ a = 5 м/с².'
+        },
+        {
+          id: 7,
+          planetName: '7-ғаламшар · Мұзды Уран',
+          text: '7-сұрақ. Зертханадағы лифт тік жоғары қарай бірқалыпты жылдамдықпен көтеріліп барады. Массасы 45 кг оқушының салмағы неге тең? (g = 10 м/с²)',
+          options: [
+            { label: 'A', text: '0 Н' },
+            { label: 'Ә', text: '450 Н' },
+            { label: 'Б', text: '540 Н' },
+            { label: 'В', text: '360 Н' }
+          ],
+          correctIndex: 1,
+          hint: 'Бірқалыпты қозғалыста үдеу a = 0, сондықтан P = mg = 45 · 10 = 450 Н.'
+        },
+        {
+          id: 8,
+          planetName: '8-ғаламшар · Көк Нептун',
+          text: '8-сұрақ. Қай жағдайда дене салмақсыздық күйінде болады?',
+          options: [
+            { label: 'A', text: 'Дене тыныштықта тіректің үстінде тұрғанда.' },
+            { label: 'Ә', text: 'Дене тік жоғары бірқалыпты қозғалғанда.' },
+            { label: 'Б', text: 'Тірексіз немесе аспасыз тек ауырлық күшінің әсерінен еркін құлағанда.' },
+            { label: 'В', text: 'Дене көлбеу жазықтықпен сырғанағанда.' }
+          ],
+          correctIndex: 2,
+          hint: 'Тек ауырлық күшінің әсерінен еркін құлайтын дене тірекке әсер етпейді (P = 0).'
+        },
+        {
+          id: 9,
+          planetName: '9-ғаламшар · Күлгін Андромеда',
+          text: '9-сұрақ. Ауырлық күші мен дененің салмағының негізгі айырмашылығы неде?',
+          options: [
+            { label: 'A', text: 'Ауырлық күші денеге түседі, ал салмақ тірекке немесе аспаға түседі.' },
+            { label: 'Ә', text: 'Ауырлық күші тек ғарышта әсер етеді, ал салмақ тек Жерде болады.' },
+            { label: 'Б', text: 'Салмақ тек кг-мен өлшенеді, ал ауырлық күші Н-мен өлшенеді.' },
+            { label: 'В', text: 'Ешқандай айырмашылығы жоқ, екеуі бірдей шама.' }
+          ],
+          correctIndex: 0,
+          hint: 'Ауырлық күші дененің өзіне, ал салмақ тірекке немесе аспаға түсіріледі.'
+        },
+        {
+          id: 10,
+          planetName: '10-ғаламшар · Алтын Портал',
+          text: '10-сұрақ. Салмақсыздықтағы массасы 65 кг ғарышкерге әсер ететін ауырлық күшінің шамасы шамамен қандай? (g = 10 м/с²)',
+          options: [
+            { label: 'A', text: '0 Н' },
+            { label: 'Ә', text: '65 Н' },
+            { label: 'Б', text: '650 Н' },
+            { label: 'В', text: '6,5 Н' }
+          ],
+          correctIndex: 2,
+          hint: 'Салмақсыздықта P = 0 болғанымен, ауырлық күші F = mg = 65 · 10 = 650 Н.'
+        }
+      ];
+
+      /* =========================================================================
+         2. 10 UNIQUE PLANETS CONFIG (COORDINATES IN % + DISTINCT VISUAL STYLES)
+         ========================================================================= */
+      const PLANETS = [
+        { x: 9,  y: 72, size: 68, c1: '#38bdf8', c2: '#1d4ed8', ring: false, stripes: false, craters: true  },
+        { x: 18, y: 42, size: 70, c1: '#fbbf24', c2: '#d97706', ring: false, stripes: true,  craters: false },
+        { x: 28, y: 66, size: 74, c1: '#34d399', c2: '#0284c7', ring: false, stripes: false, craters: true  },
+        { x: 38, y: 34, size: 70, c1: '#fb7185', c2: '#be123c', ring: false, stripes: false, craters: true  },
+        { x: 48, y: 68, size: 80, c1: '#f97316', c2: '#9a3412', ring: false, stripes: true,  craters: false },
+        { x: 58, y: 36, size: 76, c1: '#fde047', c2: '#a16207', ring: true,  stripes: true,  craters: false },
+        { x: 68, y: 66, size: 72, c1: '#67e8f9', c2: '#0891b2', ring: true,  stripes: false, craters: false },
+        { x: 77, y: 34, size: 74, c1: '#818cf8', c2: '#3730a3', ring: false, stripes: true,  craters: false },
+        { x: 86, y: 64, size: 74, c1: '#e879f9', c2: '#7e22ce', ring: true,  stripes: false, craters: true  },
+        { x: 92, y: 30, size: 82, c1: '#fef08a', c2: '#ea580c', ring: true,  stripes: false, craters: false }
+      ];
+
+      /* =========================================================================
+         3. GAME STATE & DOM REFERENCES
+         ========================================================================= */
+      const state = {
+        started: false,
+        currentIndex: 0,
+        score: 0,
+        answeredSet: new Set(),
+        wrongAttemptOnCurrent: false,
+        firstTryCorrectCount: 0,
+        streak: 0,
+        isFlying: false,
+        warpFactor: 0,
+        soundEnabled: true,
+        missionComplete: false
+      };
+
+      const els = {
+        spaceCanvas: document.getElementById('spaceCanvas'),
+        fxCanvas: document.getElementById('fxCanvas'),
+        screenFlash: document.getElementById('screenFlash'),
+        spaceship: document.getElementById('spaceship'),
+        bigStarOverlay: document.getElementById('bigStarOverlay'),
+        hudProgressPct: document.getElementById('hudProgressPct'),
+        hudProgressBar: document.getElementById('hudProgressBar'),
+        hudQuestionNum: document.getElementById('hudQuestionNum'),
+        hudScore: document.getElementById('hudScore'),
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        soundOnIcon: document.getElementById('soundOnIcon'),
+        soundOffIcon: document.getElementById('soundOffIcon'),
+        mapStage: document.getElementById('mapStage'),
+        pathSvg: document.getElementById('pathSvg'),
+        planetsLayer: document.getElementById('planetsLayer'),
+        finishPortal: document.getElementById('finishPortal'),
+        astronaut: document.getElementById('astronaut'),
+        mapActionBar: document.getElementById('mapActionBar'),
+        openQuestionBtn: document.getElementById('openQuestionBtn'),
+        openQuestionBtnText: document.getElementById('openQuestionBtnText'),
+        startOverlay: document.getElementById('startOverlay'),
+        startMissionBtn: document.getElementById('startMissionBtn'),
+        questionModal: document.getElementById('questionModal'),
+        questionCard: document.getElementById('questionCard'),
+        modalPlanetBadge: document.getElementById('modalPlanetBadge'),
+        modalPlanetName: document.getElementById('modalPlanetName'),
+        streakBadge: document.getElementById('streakBadge'),
+        streakNum: document.getElementById('streakNum'),
+        peekMapBtn: document.getElementById('peekMapBtn'),
+        questionText: document.getElementById('questionText'),
+        optionsGrid: document.getElementById('optionsGrid'),
+        feedbackBox: document.getElementById('feedbackBox'),
+        feedbackIcon: document.getElementById('feedbackIcon'),
+        feedbackTitle: document.getElementById('feedbackTitle'),
+        feedbackDetail: document.getElementById('feedbackDetail'),
+        nextActionWrap: document.getElementById('nextActionWrap'),
+        nextQuestionBtn: document.getElementById('nextQuestionBtn'),
+        nextQuestionBtnText: document.getElementById('nextQuestionBtnText'),
+        victoryModal: document.getElementById('victoryModal'),
+        victorySubtitle: document.getElementById('victorySubtitle'),
+        finalScoreNum: document.getElementById('finalScoreNum'),
+        finalCorrectCount: document.getElementById('finalCorrectCount'),
+        finalAccuracy: document.getElementById('finalAccuracy'),
+        replayBtn: document.getElementById('replayBtn')
+      };
+
+      /* =========================================================================
+         4. WEB AUDIO SOUND SYNTHESIZER (NO EXTERNAL AUDIO FILES REQUIRED)
+         ========================================================================= */
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!state.soundEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function playTone(freq, duration, type = 'sine', gainVal = 0.14, delay = 0) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (err) {
+          // Ignore WebAudio autoplay restrictions gracefully
+        }
+      }
+
+      const SFX = {
+        click() {
+          playTone(580, 0.08, 'triangle', 0.1);
+        },
+        correct() {
+          playTone(523.25, 0.18, 'triangle', 0.15, 0);
+          playTone(659.25, 0.18, 'triangle', 0.15, 0.09);
+          playTone(783.99, 0.22, 'triangle', 0.16, 0.18);
+          playTone(1046.5, 0.4, 'sine', 0.18, 0.27);
+        },
+        wrong() {
+          playTone(230, 0.18, 'sawtooth', 0.12, 0);
+          playTone(165, 0.28, 'sawtooth', 0.13, 0.13);
+        },
+        jetpack() {
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(110, now);
+            osc.frequency.exponentialRampToValueAtTime(340, now + 0.45);
+            osc.frequency.exponentialRampToValueAtTime(140, now + 0.9);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.08, now + 0.15);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 1.0);
+          } catch (err) {}
+        },
+        portal() {
+          [330, 440, 554.37, 659.25, 880].forEach((f, i) => {
+            playTone(f, 0.45, 'sine', 0.12, i * 0.08);
+          });
+        },
+        victory() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
+          const delays = [0, 0.12, 0.24, 0.38, 0.56, 0.68, 0.84];
+          notes.forEach((f, i) => playTone(f, 0.35, 'triangle', 0.16, delays[i]));
+        }
+      };
+
+      /* =========================================================================
+         5. COSMIC BACKGROUND CANVAS & FOREGROUND FX CANVAS
+         ========================================================================= */
+      const spaceCtx = els.spaceCanvas.getContext('2d');
+      const fxCtx = els.fxCanvas.getContext('2d');
+
+      let stars = [];
+      let shootingStars = [];
+      let particles = [];
+      let shockwaves = [];
+      let confetti = [];
+      let animStarted = false;
+
+      function initStars() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const count = Math.min(220, Math.max(110, Math.floor((w * h) / 7500)));
+        stars = [];
+        const colors = ['#ffffff', '#bae6fd', '#e9d5ff', '#fef08a', '#67e8f9'];
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 2.1 + 0.5,
+            speed: Math.random() * 0.35 + 0.08,
+            twinkle: Math.random() * Math.PI * 2,
+            twinkleSpeed: Math.random() * 0.04 + 0.015,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+      }
+
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        [els.spaceCanvas, els.fxCanvas].forEach((canvas) => {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          canvas.style.width = w + 'px';
+          canvas.style.height = h + 'px';
+        });
+
+        spaceCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        initStars();
+        renderSpacePath();
+        positionPlanets();
+        if (!state.isFlying) {
+          placeAstronautAtPlanet(state.currentIndex);
+        }
+        positionPortal();
+      }
+
+      function drawSpaceBackground(time) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        // Deep Space Gradient
+        const bgGrad = spaceCtx.createLinearGradient(0, 0, w * 0.3, h);
+        bgGrad.addColorStop(0, '#05081d');
+        bgGrad.addColorStop(0.5, '#0d1138');
+        bgGrad.addColorStop(1, '#1a0c3d');
+        spaceCtx.fillStyle = bgGrad;
+        spaceCtx.fillRect(0, 0, w, h);
+
+        // Glowing Nebulas
+        const neb1 = spaceCtx.createRadialGradient(w * 0.22, h * 0.28, 10, w * 0.22, h * 0.28, Math.max(w, h) * 0.42);
+        neb1.addColorStop(0, 'rgba(139, 92, 246, 0.28)');
+        neb1.addColorStop(0.5, 'rgba(59, 130, 246, 0.12)');
+        neb1.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        spaceCtx.fillStyle = neb1;
+        spaceCtx.fillRect(0, 0, w, h);
+
+        const neb2 = spaceCtx.createRadialGradient(w * 0.8, h * 0.72, 10, w * 0.8, h * 0.72, Math.max(w, h) * 0.45);
+        neb2.addColorStop(0, 'rgba(0, 242, 254, 0.22)');
+        neb2.addColorStop(0.5, 'rgba(168, 85, 247, 0.12)');
+        neb2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        spaceCtx.fillStyle = neb2;
+        spaceCtx.fillRect(0, 0, w, h);
+
+        // Distant Spiral Galaxy
+        spaceCtx.save();
+        spaceCtx.translate(w * 0.78, h * 0.22);
+        spaceCtx.rotate(-0.35 + time * 0.00005);
+        const galGrad = spaceCtx.createRadialGradient(0, 0, 2, 0, 0, 95);
+        galGrad.addColorStop(0, 'rgba(254, 240, 138, 0.45)');
+        galGrad.addColorStop(0.35, 'rgba(192, 132, 252, 0.24)');
+        galGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        spaceCtx.scale(1.8, 0.55);
+        spaceCtx.fillStyle = galGrad;
+        spaceCtx.beginPath();
+        spaceCtx.arc(0, 0, 95, 0, Math.PI * 2);
+        spaceCtx.fill();
+        spaceCtx.restore();
+
+        // Decorative Background Ringed Cyan Planet
+        const px = w * 0.24;
+        const py = h * 0.27;
+        const pr = Math.min(w, h) * 0.095;
+        spaceCtx.save();
+        spaceCtx.translate(px, py);
+        // Back ring
+        spaceCtx.strokeStyle = 'rgba(103, 232, 249, 0.26)';
+        spaceCtx.lineWidth = 4;
+        spaceCtx.beginPath();
+        spaceCtx.ellipse(0, 0, pr * 1.9, pr * 0.42, -0.28, Math.PI, Math.PI * 2);
+        spaceCtx.stroke();
+        // Planet Sphere
+        const pGrad = spaceCtx.createRadialGradient(-pr * 0.35, -pr * 0.35, pr * 0.1, 0, 0, pr);
+        pGrad.addColorStop(0, 'rgba(165, 243, 252, 0.55)');
+        pGrad.addColorStop(0.6, 'rgba(56, 189, 248, 0.3)');
+        pGrad.addColorStop(1, 'rgba(30, 58, 138, 0.18)');
+        spaceCtx.fillStyle = pGrad;
+        spaceCtx.beginPath();
+        spaceCtx.arc(0, 0, pr, 0, Math.PI * 2);
+        spaceCtx.fill();
+        // Front ring
+        spaceCtx.strokeStyle = 'rgba(165, 243, 252, 0.38)';
+        spaceCtx.beginPath();
+        spaceCtx.ellipse(0, 0, pr * 1.9, pr * 0.42, -0.28, 0, Math.PI);
+        spaceCtx.stroke();
+        spaceCtx.restore();
+
+        // Smooth Warp-Speed Decay
+        const targetWarp = state.isFlying ? 1 : 0;
+        state.warpFactor += (targetWarp - state.warpFactor) * 0.08;
+
+        // Twinkling Stars + Warp Streaks
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          s.twinkle += s.twinkleSpeed;
+          const alpha = 0.4 + 0.6 * Math.abs(Math.sin(s.twinkle));
+          const vx = s.speed + state.warpFactor * (14 * s.r);
+          s.x -= vx;
+          if (s.x < -40) {
+            s.x = w + 20;
+            s.y = Math.random() * h;
+          }
+
+          if (state.warpFactor > 0.08) {
+            spaceCtx.strokeStyle = s.color;
+            spaceCtx.globalAlpha = alpha * 0.85;
+            spaceCtx.lineWidth = s.r;
+            spaceCtx.beginPath();
+            spaceCtx.moveTo(s.x, s.y);
+            spaceCtx.lineTo(s.x + state.warpFactor * 42 * s.r, s.y);
+            spaceCtx.stroke();
+          } else {
+            spaceCtx.fillStyle = s.color;
+            spaceCtx.globalAlpha = alpha;
+            spaceCtx.beginPath();
+            spaceCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            spaceCtx.fill();
+          }
+        }
+        spaceCtx.globalAlpha = 1;
+
+        // Occasional Shooting Stars
+        if (Math.random() < 0.012 && shootingStars.length < 3) {
+          shootingStars.push({
+            x: Math.random() * w * 0.8 + w * 0.2,
+            y: Math.random() * h * 0.4,
+            vx: -(Math.random() * 9 + 8),
+            vy: Math.random() * 4 + 3,
+            life: 1
+          });
+        }
+        for (let i = shootingStars.length - 1; i >= 0; i--) {
+          const st = shootingStars[i];
+          st.x += st.vx;
+          st.y += st.vy;
+          st.life -= 0.025;
+          if (st.life <= 0) {
+            shootingStars.splice(i, 1);
+            continue;
+          }
+          const grad = spaceCtx.createLinearGradient(st.x, st.y, st.x - st.vx * 5, st.y - st.vy * 5);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${st.life})`);
+          grad.addColorStop(1, 'rgba(0, 242, 254, 0)');
+          spaceCtx.strokeStyle = grad;
+          spaceCtx.lineWidth = 2.5;
+          spaceCtx.beginPath();
+          spaceCtx.moveTo(st.x, st.y);
+          spaceCtx.lineTo(st.x - st.vx * 5, st.y - st.vy * 5);
+          spaceCtx.stroke();
+        }
+      }
+
+      /* =========================================================================
+         6. FX PARTICLES, SHOCKWAVES & VICTORY CONFETTI
+         ========================================================================= */
+      function spawnSparkles(x, y, count = 24, palette = ['#00f2fe', '#fbbf24', '#a855f7', '#ffffff']) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 5.5 + 1.5;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: Math.random() * 4.5 + 2,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            life: 1,
+            decay: Math.random() * 0.022 + 0.015,
+            star: Math.random() > 0.45
+          });
+        }
+      }
+
+      function spawnShockwave(x, y, color = '#00f2fe', maxRadius = 110) {
+        shockwaves.push({
+          x,
+          y,
+          r: 12,
+          maxR: maxRadius,
+          color,
+          life: 1
+        });
+      }
+
+      function launchVictoryConfetti() {
+        const w = window.innerWidth;
+        const colors = ['#fbbf24', '#00f2fe', '#a855f7', '#22c55e', '#f472b6', '#ffffff'];
+        for (let i = 0; i < 150; i++) {
+          confetti.push({
+            x: Math.random() * w,
+            y: -Math.random() * 320 - 20,
+            vx: (Math.random() - 0.5) * 3.5,
+            vy: Math.random() * 3.8 + 2.2,
+            size: Math.random() * 9 + 6,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.18,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            isStar: Math.random() > 0.55
+          });
+        }
+      }
+
+      function drawMiniStar(ctx, x, y, r, color, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const a1 = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+          const a2 = a1 + Math.PI / 5;
+          ctx.lineTo(Math.cos(a1) * r, Math.sin(a1) * r);
+          ctx.lineTo(Math.cos(a2) * (r * 0.45), Math.sin(a2) * (r * 0.45));
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawFxLayer() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        fxCtx.clearRect(0, 0, w, h);
+
+        // Shockwaves
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.r += (sw.maxR - sw.r) * 0.14;
+          sw.life -= 0.035;
+          if (sw.life <= 0) {
+            shockwaves.splice(i, 1);
+            continue;
+          }
+          fxCtx.save();
+          fxCtx.strokeStyle = sw.color;
+          fxCtx.globalAlpha = sw.life;
+          fxCtx.lineWidth = 4 * sw.life;
+          fxCtx.beginPath();
+          fxCtx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          fxCtx.stroke();
+          fxCtx.restore();
+        }
+
+        // Sparkle Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.97;
+          p.vy *= 0.97;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          if (p.star) {
+            drawMiniStar(fxCtx, p.x, p.y, p.size * 1.4, p.color, p.life);
+          } else {
+            fxCtx.save();
+            fxCtx.globalAlpha = p.life;
+            fxCtx.fillStyle = p.color;
+            fxCtx.beginPath();
+            fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            fxCtx.fill();
+            fxCtx.restore();
+          }
+        }
+
+        // Victory Confetti & Stars
+        for (let i = confetti.length - 1; i >= 0; i--) {
+          const c = confetti[i];
+          c.x += c.vx + Math.sin(c.y * 0.025) * 0.7;
+          c.y += c.vy;
+          c.rot += c.vRot;
+          if (c.y > h + 40) {
+            if (state.missionComplete) {
+              c.y = -20;
+              c.x = Math.random() * w;
+            } else {
+              confetti.splice(i, 1);
+              continue;
+            }
+          }
+          if (c.isStar) {
+            drawMiniStar(fxCtx, c.x, c.y, c.size * 0.85, c.color, 0.95);
+          } else {
+            fxCtx.save();
+            fxCtx.translate(c.x, c.y);
+            fxCtx.rotate(c.rot);
+            fxCtx.fillStyle = c.color;
+            fxCtx.fillRect(-c.size / 2, -c.size * 0.3, c.size, c.size * 0.6);
+            fxCtx.restore();
+          }
+        }
+      }
+
+      // Subtle Stardust Trail on Pointer Move
+      let lastTrailTime = 0;
+      window.addEventListener('pointermove', (e) => {
+        const now = performance.now();
+        if (now - lastTrailTime < 45) return;
+        lastTrailTime = now;
+        particles.push({
+          x: e.clientX,
+          y: e.clientY,
+          vx: (Math.random() - 0.5) * 0.8,
+          vy: (Math.random() - 0.5) * 0.8 - 0.4,
+          size: Math.random() * 2.5 + 1.2,
+          color: Math.random() > 0.5 ? '#00f2fe' : '#fde047',
+          life: 0.75,
+          decay: 0.035,
+          star: true
+        });
+      });
+
+      function animateLoop(time) {
+        drawSpaceBackground(time || 0);
+        drawFxLayer();
+        requestAnimationFrame(animateLoop);
+      }
+
+      /* =========================================================================
+         7. PLANETS, GLOWING SPACE PATH & ASTRONAUT POSITIONING
+         ========================================================================= */
+      function getPlanetCoords(index) {
+        const rect = els.mapStage.getBoundingClientRect();
+        const p = PLANETS[index];
+        return {
+          x: (p.x / 100) * rect.width,
+          y: (p.y / 100) * rect.height
+        };
+      }
+
+      function buildCurveSegment(p1, p2) {
+        const midX = (p1.x + p2.x) / 2;
+        return `M ${p1.x} ${p1.y} C ${midX} ${p1.y}, ${midX} ${p2.y}, ${p2.x} ${p2.y}`;
+      }
+
+      function renderSpacePath() {
+        const rect = els.mapStage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        let svgContent = `
+          <defs>
+            <linearGradient id="litPathGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#00f2fe"/>
+              <stop offset="50%" stop-color="#a855f7"/>
+              <stop offset="100%" stop-color="#fbbf24"/>
+            </linearGradient>
+            <filter id="pathGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="5" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+        `;
+
+        for (let i = 0; i < PLANETS.length - 1; i++) {
+          const c1 = getPlanetCoords(i);
+          const c2 = getPlanetCoords(i + 1);
+          const d = buildCurveSegment(c1, c2);
+          const isLit = state.answeredSet.has(i);
+
+          // Base dim cosmic track
+          svgContent += `<path d="${d}" fill="none" stroke="rgba(148, 163, 184, 0.25)" stroke-width="10" stroke-linecap="round"/>`;
+          svgContent += `<path d="${d}" fill="none" stroke="rgba(103, 232, 249, 0.22)" stroke-width="3" stroke-dasharray="8 10" stroke-linecap="round"/>`;
+
+          // Lit glowing energy track for completed segments
+          if (isLit) {
+            svgContent += `<path d="${d}" fill="none" stroke="url(#litPathGrad)" stroke-width="9" stroke-linecap="round" filter="url(#pathGlow)" opacity="0.9"/>`;
+            svgContent += `<path d="${d}" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="10 10" stroke-linecap="round" class="path-energy-flow" opacity="0.85"/>`;
+          }
+        }
+
+        els.pathSvg.innerHTML = svgContent;
+      }
+
+      function createPlanetSVG(p, num, status) {
+        const gradId = `pGrad_${num}`;
+        const ringHtml = p.ring
+          ? `<ellipse cx="50" cy="50" rx="46" ry="14" transform="rotate(-18 50 50)" fill="none" stroke="#fef08a" stroke-width="4.5" opacity="0.82"/>`
+          : '';
+        const stripesHtml = p.stripes
+          ? `<path d="M22 42 Q50 35 78 42" stroke="rgba(255,255,255,0.28)" stroke-width="5" fill="none" stroke-linecap="round"/>
+             <path d="M20 56 Q50 63 80 56" stroke="rgba(0,0,0,0.2)" stroke-width="6" fill="none" stroke-linecap="round"/>`
+          : '';
+        const cratersHtml = p.craters
+          ? `<circle cx="36" cy="36" r="6" fill="rgba(0,0,0,0.18)"/>
+             <circle cx="64" cy="60" r="8" fill="rgba(0,0,0,0.16)"/>
+             <circle cx="62" cy="34" r="4" fill="rgba(255,255,255,0.2)"/>`
+          : '';
+        const pulseHtml = status === 'active'
+          ? `<circle cx="50" cy="50" r="36" fill="none" stroke="#00f2fe" stroke-width="4" style="transform-origin:50px 50px; animation: pulseRing 1.6s ease-out infinite;"/>`
+          : '';
+        const starCrown = status === 'completed'
+          ? `<g transform="translate(50, 7)">
+               <path d="M0 -8 L2.6 -2.5 L8.5 -1.8 L4 2.2 L5.2 8 L0 5 L-5.2 8 L-4 2.2 L-8.5 -1.8 L-2.6 -2.5 Z"
+                     fill="#fbbf24" stroke="#ffffff" stroke-width="1.4"/>
+             </g>`
+          : '';
+
+        return `
+          <svg viewBox="0 0 100 100" class="w-full h-full planet-orb overflow-visible">
+            <defs>
+              <radialGradient id="${gradId}" cx="32%" cy="30%" r="72%">
+                <stop offset="0%" stop-color="${p.c1}"/>
+                <stop offset="100%" stop-color="${p.c2}"/>
+              </radialGradient>
+            </defs>
+            ${pulseHtml}
+            <circle cx="50" cy="50" r="32" fill="url(#${gradId})" stroke="${status === 'active' ? '#ffffff' : 'rgba(255,255,255,0.55)'}" stroke-width="${status === 'active' ? 3.5 : 2}"/>
+            ${stripesHtml}
+            ${cratersHtml}
+            <ellipse cx="38" cy="34" rx="10" ry="5" transform="rotate(-28 38 34)" fill="#ffffff" opacity="0.32"/>
+            ${ringHtml}
+            ${starCrown}
+            <text x="50" y="59" text-anchor="middle" fill="#ffffff" font-family="Montserrat, sans-serif" font-weight="900" font-size="28"
+                  style="paint-order: stroke; stroke: rgba(15,23,42,0.85); stroke-width: 5px;">${num}</text>
+          </svg>
+        `;
+      }
+
+      function renderPlanets() {
+        els.planetsLayer.innerHTML = '';
+        PLANETS.forEach((p, idx) => {
+          const isCompleted = state.answeredSet.has(idx);
+          const isActive = idx === state.currentIndex && !state.missionComplete;
+          const status = isCompleted ? 'completed' : isActive ? 'active' : 'locked';
+
+          const node = document.createElement('button');
+          node.type = 'button';
+          node.className = `planet-node ${status}`;
+          node.dataset.index = idx;
+          node.setAttribute('aria-label', `${idx + 1}-ғаламшар`);
+          node.innerHTML = createPlanetSVG(p, idx + 1, status);
+
+          node.addEventListener('click', () => {
+            if (isActive && !state.isFlying && state.started) {
+              SFX.click();
+              openQuestionModal(idx);
+            }
+          });
+
+          els.planetsLayer.appendChild(node);
+        });
+        positionPlanets();
+      }
+
+      function positionPlanets() {
+        const rect = els.mapStage.getBoundingClientRect();
+        const scale = Math.max(0.65, Math.min(1.12, rect.width / 1180));
+        const nodes = els.planetsLayer.querySelectorAll('.planet-node');
+        nodes.forEach((node, idx) => {
+          const p = PLANETS[idx];
+          const size = Math.round(p.size * scale);
+          node.style.left = p.x + '%';
+          node.style.top = p.y + '%';
+          node.style.width = size + 'px';
+          node.style.height = size + 'px';
+        });
+      }
+
+      function positionPortal() {
+        const last = PLANETS[PLANETS.length - 1];
+        els.finishPortal.style.left = last.x + '%';
+        els.finishPortal.style.top = last.y + '%';
+      }
+
+      function placeAstronautAtPlanet(index) {
+        const coords = getPlanetCoords(index);
+        els.astronaut.style.left = coords.x + 'px';
+        els.astronaut.style.top = (coords.y - 46) + 'px';
+      }
+
+      function flyAstronaut(fromIdx, toIdx, onArrive) {
+        state.isFlying = true;
+        els.astronaut.classList.remove('idle-bob');
+        els.astronaut.classList.add('flying');
+        SFX.jetpack();
+
+        const start = getPlanetCoords(fromIdx);
+        const end = getPlanetCoords(toIdx);
+        const startX = start.x;
+        const startY = start.y - 46;
+        const endX = end.x;
+        const endY = end.y - 46;
+        const ctrlX = (startX + endX) / 2;
+        const ctrlY = Math.min(startY, endY) - 95;
+
+        const stageRect = els.mapStage.getBoundingClientRect();
+        spawnShockwave(stageRect.left + startX, stageRect.top + startY + 25, '#00f2fe', 95);
+        spawnSparkles(stageRect.left + startX, stageRect.top + startY + 25, 22, ['#fbbf24', '#f97316', '#00f2fe']);
+
+        const duration = 950;
+        const startTime = performance.now();
+
+        function step(now) {
+          const rawT = Math.min(1, (now - startTime) / duration);
+          // Ease in-out cubic
+          const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+          const inv = 1 - t;
+          const x = inv * inv * startX + 2 * inv * t * ctrlX + t * t * endX;
+          const y = inv * inv * startY + 2 * inv * t * ctrlY + t * t * endY;
+
+          els.astronaut.style.left = x + 'px';
+          els.astronaut.style.top = y + 'px';
+
+          // Emit jetpack exhaust sparkles along the flight arc
+          if (Math.random() < 0.65) {
+            particles.push({
+              x: stageRect.left + x,
+              y: stageRect.top + y + 36,
+              vx: (Math.random() - 0.5) * 2.4,
+              vy: Math.random() * 2.5 + 1,
+              size: Math.random() * 4 + 2,
+              color: Math.random() > 0.4 ? '#fbbf24' : '#00f2fe',
+              life: 0.9,
+              decay: 0.04,
+              star: false
+            });
+          }
+
+          if (rawT < 1) {
+            requestAnimationFrame(step);
+          } else {
+            state.isFlying = false;
+            els.astronaut.classList.remove('flying');
+            els.astronaut.classList.add('idle-bob');
+            spawnShockwave(stageRect.left + endX, stageRect.top + endY + 20, '#fbbf24', 105);
+            spawnSparkles(stageRect.left + endX, stageRect.top + endY + 20, 26);
+            if (typeof onArrive === 'function') onArrive();
+          }
+        }
+
+        requestAnimationFrame(step);
+      }
+
+      /* =========================================================================
+         8. VISUAL EFFECTS HELPERS (FLASH, BIG STAR, SPACESHIP FLYBY)
+         ========================================================================= */
+      function triggerScreenFlash(type) {
+        els.screenFlash.classList.remove('flash-correct', 'flash-wrong');
+        void els.screenFlash.offsetWidth;
+        els.screenFlash.classList.add(type === 'correct' ? 'flash-correct' : 'flash-wrong');
+      }
+
+      function triggerBigStar() {
+        els.bigStarOverlay.classList.remove('pop-star');
+        void els.bigStarOverlay.offsetWidth;
+        els.bigStarOverlay.classList.add('pop-star');
+      }
+
+      function triggerSpaceshipFlyby() {
+        els.spaceship.classList.remove('fly-now');
+        void els.spaceship.offsetWidth;
+        els.spaceship.classList.add('fly-now');
+      }
+
+      /* =========================================================================
+         9. HUD & QUESTION MODAL LOGIC
+         ========================================================================= */
+      function updateHUD(popScore = false) {
+        const solvedCount = state.answeredSet.size;
+        const pct = Math.round((solvedCount / QUESTIONS.length) * 100);
+        const displayQ = Math.min(state.currentIndex + 1, QUESTIONS.length);
+
+        els.hudProgressPct.textContent = `${pct}%`;
+        els.hudProgressBar.style.width = `${pct}%`;
+        els.hudQuestionNum.textContent = `${displayQ}/${QUESTIONS.length}`;
+        els.hudScore.textContent = `${state.score} балл`;
+
+        if (popScore) {
+          els.hudScore.classList.remove('score-pop');
+          void els.hudScore.offsetWidth;
+          els.hudScore.classList.add('score-pop');
+        }
+      }
+
+      function showMapActionBar(show) {
+        if (show && !state.missionComplete) {
+          els.openQuestionBtnText.textContent = `${state.currentIndex + 1}-ғаламшар сұрағын ашу`;
+          els.mapActionBar.classList.remove('opacity-0', 'pointer-events-none');
+          els.mapActionBar.classList.add('opacity-100', 'pointer-events-auto');
+        } else {
+          els.mapActionBar.classList.add('opacity-0', 'pointer-events-none');
+          els.mapActionBar.classList.remove('opacity-100', 'pointer-events-auto');
+        }
+      }
+
+      function openQuestionModal(index) {
+        const q = QUESTIONS[index];
+        const p = PLANETS[index];
+        state.wrongAttemptOnCurrent = false;
+
+        els.modalPlanetBadge.textContent = q.id;
+        els.modalPlanetBadge.style.background = `linear-gradient(135deg, ${p.c1}, ${p.c2})`;
+        els.modalPlanetName.textContent = q.planetName;
+        els.questionText.textContent = q.text;
+
+        // Combo Badge
+        if (state.streak >= 2) {
+          els.streakNum.textContent = state.streak;
+          els.streakBadge.classList.remove('hidden', 'combo-pop');
+          void els.streakBadge.offsetWidth;
+          els.streakBadge.classList.add('combo-pop');
+        } else {
+          els.streakBadge.classList.add('hidden');
+        }
+
+        // Reset Feedback & Next Button
+        els.feedbackBox.classList.add('hidden');
+        els.nextActionWrap.classList.add('hidden');
+        els.nextActionWrap.classList.remove('flex');
+
+        // Build 4 Answer Buttons
+        els.optionsGrid.innerHTML = '';
+        q.options.forEach((opt, optIdx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'arcade-btn rounded-2xl p-4 sm:p-5 text-left flex items-center gap-4 w-full';
+          btn.innerHTML = `
+            <span class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-cyan-400/20 border-2 border-cyan-300/60 flex items-center justify-center font-black text-xl sm:text-2xl text-cyan-200 shrink-0">
+              ${opt.label})
+            </span>
+            <span class="text-lg sm:text-xl md:text-2xl font-extrabold text-white leading-snug">
+              ${opt.text}
+            </span>
+          `;
+          btn.addEventListener('click', () => handleAnswer(index, optIdx, btn));
+          els.optionsGrid.appendChild(btn);
+        });
+
+        showMapActionBar(false);
+        els.questionModal.classList.remove('hidden');
+        els.questionModal.classList.add('flex');
+      }
+
+      function closeQuestionModal() {
+        els.questionModal.classList.add('hidden');
+        els.questionModal.classList.remove('flex');
+      }
+
+      function handleAnswer(qIdx, selectedIdx, btnEl) {
+        const q = QUESTIONS[qIdx];
+        const alreadySolved = state.answeredSet.has(qIdx);
+
+        if (selectedIdx === q.correctIndex) {
+          // CORRECT ANSWER
+          SFX.correct();
+          triggerScreenFlash('correct');
+          triggerBigStar();
+
+          const rect = btnEl.getBoundingClientRect();
+          spawnSparkles(rect.left + rect.width / 2, rect.top + rect.height / 2, 34, ['#22c55e', '#fbbf24', '#00f2fe', '#ffffff']);
+
+          btnEl.classList.add('btn-correct');
+          // Lock all option buttons after correct answer
+          els.optionsGrid.querySelectorAll('button').forEach((b) => {
+            b.disabled = true;
+          });
+
+          // Award +1 point ONLY ONCE per question
+          if (!alreadySolved) {
+            state.answeredSet.add(qIdx);
+            state.score += 1;
+            if (!state.wrongAttemptOnCurrent) {
+              state.firstTryCorrectCount += 1;
+              state.streak += 1;
+            } else {
+              state.streak = 1;
+            }
+          }
+
+          if (state.streak >= 2) {
+            els.streakNum.textContent = state.streak;
+            els.streakBadge.classList.remove('hidden', 'combo-pop');
+            void els.streakBadge.offsetWidth;
+            els.streakBadge.classList.add('combo-pop');
+          }
+
+          updateHUD(true);
+          renderSpacePath();
+          renderPlanets();
+
+          // Show Green Feedback
+          els.feedbackBox.className = 'rounded-2xl p-4 sm:p-5 mb-5 bg-emerald-500/20 border-2 border-emerald-400/70 text-emerald-100';
+          els.feedbackIcon.textContent = '🌟';
+          els.feedbackTitle.textContent = 'Дұрыс жауап! +1 балл қосылды!';
+          els.feedbackDetail.textContent = q.hint;
+
+          // Show Next Button
+          els.nextQuestionBtnText.textContent =
+            qIdx === QUESTIONS.length - 1 ? 'Ғарыштық порталды ашу' : 'Келесі сұраққа өту';
+          els.nextActionWrap.classList.remove('hidden');
+          els.nextActionWrap.classList.add('flex');
+        } else {
+          // WRONG ANSWER -> allow retry
+          SFX.wrong();
+          triggerScreenFlash('wrong');
+          state.wrongAttemptOnCurrent = true;
+          state.streak = 0;
+          els.streakBadge.classList.add('hidden');
+
+          btnEl.classList.add('btn-wrong');
+          btnEl.disabled = true;
+
+          // Shake Card & Briefly Shock Astronaut
+          els.questionCard.classList.remove('card-shake');
+          void els.questionCard.offsetWidth;
+          els.questionCard.classList.add('card-shake');
+
+          els.astronaut.classList.remove('shock-anim');
+          void els.astronaut.offsetWidth;
+          els.astronaut.classList.add('shock-anim');
+
+          // Show Red Retry Feedback
+          els.feedbackBox.className = 'rounded-2xl p-4 sm:p-5 mb-5 bg-red-500/20 border-2 border-red-400/75 text-red-100';
+          els.feedbackIcon.textContent = '⚠️';
+          els.feedbackTitle.textContent = 'Қайта ойланып көр!';
+          els.feedbackDetail.textContent = 'Қате нұсқа таңдалды. Басқа жауапты таңдап, қайта байқап көр!';
+        }
+      }
+
+      function proceedToNextPlanet() {
+        SFX.click();
+        closeQuestionModal();
+
+        const prevIdx = state.currentIndex;
+        if (prevIdx < QUESTIONS.length - 1) {
+          state.currentIndex = prevIdx + 1;
+          updateHUD(false);
+          renderPlanets();
+
+          // Trigger Spaceship Flyby on milestone stages
+          if (state.currentIndex === 2 || state.currentIndex === 5 || state.currentIndex === 8) {
+            triggerSpaceshipFlyby();
+          }
+
+          flyAstronaut(prevIdx, state.currentIndex, () => {
+            setTimeout(() => {
+              openQuestionModal(state.currentIndex);
+            }, 320);
+          });
+        } else {
+          // FINAL 10TH PLANET -> OPEN PORTAL & FINISH MISSION
+          completeMission();
+        }
+      }
+
+      function completeMission() {
+        state.missionComplete = true;
+        showMapActionBar(false);
+        renderPlanets();
+        positionPortal();
+
+        SFX.portal();
+        els.finishPortal.classList.add('portal-open');
+
+        const stageRect = els.mapStage.getBoundingClientRect();
+        const lastCoords = getPlanetCoords(PLANETS.length - 1);
+        spawnShockwave(stageRect.left + lastCoords.x, stageRect.top + lastCoords.y, '#fbbf24', 160);
+        spawnSparkles(stageRect.left + lastCoords.x, stageRect.top + lastCoords.y, 60, ['#fbbf24', '#00f2fe', '#a855f7', '#ffffff']);
+
+        setTimeout(() => {
+          SFX.victory();
+          launchVictoryConfetti();
+          const accuracy = Math.round((state.firstTryCorrectCount / QUESTIONS.length) * 100);
+          els.finalScoreNum.textContent = state.score;
+          els.finalCorrectCount.textContent = `${state.answeredSet.size} / ${QUESTIONS.length}`;
+          els.finalAccuracy.textContent = `${accuracy}%`;
+          els.victoryModal.classList.remove('hidden');
+          els.victoryModal.classList.add('flex');
+        }, 1250);
+      }
+
+      function resetMission() {
+        SFX.click();
+        state.currentIndex = 0;
+        state.score = 0;
+        state.answeredSet.clear();
+        state.wrongAttemptOnCurrent = false;
+        state.firstTryCorrectCount = 0;
+        state.streak = 0;
+        state.isFlying = false;
+        state.missionComplete = false;
+        confetti = [];
+
+        els.finishPortal.classList.remove('portal-open');
+        els.victoryModal.classList.add('hidden');
+        els.victoryModal.classList.remove('flex');
+
+        updateHUD(false);
+        renderSpacePath();
+        renderPlanets();
+        placeAstronautAtPlanet(0);
+
+        setTimeout(() => {
+          openQuestionModal(0);
+        }, 350);
+      }
+
+      /* =========================================================================
+         10. EVENT LISTENERS & INITIALIZATION
+         ========================================================================= */
+      els.startMissionBtn.addEventListener('click', () => {
+        ensureAudio();
+        SFX.correct();
+        state.started = true;
+        els.startOverlay.classList.add('hidden');
+        triggerSpaceshipFlyby();
+        setTimeout(() => {
+          openQuestionModal(0);
+        }, 420);
+      });
+
+      els.peekMapBtn.addEventListener('click', () => {
+        SFX.click();
+        closeQuestionModal();
+        showMapActionBar(true);
+      });
+
+      els.openQuestionBtn.addEventListener('click', () => {
+        if (!state.isFlying && !state.missionComplete) {
+          SFX.click();
+          openQuestionModal(state.currentIndex);
+        }
+      });
+
+      els.nextQuestionBtn.addEventListener('click', proceedToNextPlanet);
+      els.replayBtn.addEventListener('click', resetMission);
+
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        els.soundOnIcon.classList.toggle('hidden', !state.soundEnabled);
+        els.soundOffIcon.classList.toggle('hidden', state.soundEnabled);
+        if (state.soundEnabled) SFX.click();
+      });
+
+      window.addEventListener('resize', resizeCanvases);
+
+      function startApp() {
+        renderPlanets();
+        resizeCanvases();
+        updateHUD(false);
+        if (!animStarted) {
+          animStarted = true;
+          requestAnimationFrame(animateLoop);
+        }
+      }
+
+      window.addEventListener('load', startApp);
+      if (document.readyState === 'complete') {
+        startApp();
+      }
+    })();
+  </script>
+</body>
+</html>
