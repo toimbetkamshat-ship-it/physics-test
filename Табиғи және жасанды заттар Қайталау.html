@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ТАБИҒАТТЫ ҚҰТҚАРУ МИССИЯСЫ — 3D Ойын</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (3D Graphics) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Tone.js (Synthesized Sound Effects) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Rubik (Kazakh Cyrillic support, bold Pixar-style cartoon look) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* Негізгі стильдер және мультфильмдік шрифт */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Rubik', sans-serif;
+            background-color: #070a14;
+            color: #ffffff;
+        }
+
+        /* 3D Canvas толық экранды алады */
+        #game-canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: grab;
+        }
+
+        #game-canvas-container:active {
+            cursor: grabbing;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 2D Жұлдыздар мен жарқыл эффектілеріне арналған қабат */
+        #fx-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 25;
+            pointer-events: none;
+        }
+
+        /* UI Қабаты */
+        #ui-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: clamp(10px, 2vw, 24px);
+        }
+
+        .interactive {
+            pointer-events: auto;
+        }
+
+        /* Жарқыл эффектісі (дұрыс жауап кезінде) */
+        #screen-flash {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            pointer-events: none;
+            background: radial-gradient(circle at center, rgba(255, 250, 200, 0.95) 0%, rgba(120, 255, 190, 0.45) 55%, transparent 100%);
+            opacity: 0;
+            transition: opacity 0.15s ease-out;
+        }
+
+        #screen-flash.active {
+            animation: flashBurst 0.9s ease-out forwards;
+        }
+
+        @keyframes flashBurst {
+            0% { opacity: 0; transform: scale(0.8); }
+            18% { opacity: 0.95; transform: scale(1.05); }
+            100% { opacity: 0; transform: scale(1.3); }
+        }
+
+        /* ҚАУІП ТӨНДІ! қызыл дабыл эффектісі */
+        .danger-vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
+            box-shadow: inset 0 0 110px rgba(255, 30, 30, 0.55);
+            animation: dangerPulse 1.8s infinite ease-in-out;
+            transition: opacity 1s ease;
+        }
+
+        @keyframes dangerPulse {
+            0%, 100% { opacity: 0.45; }
+            50% { opacity: 0.95; }
+        }
+
+        /* Pixar стиліндегі үлкен жылтыр батырмалар */
+        .btn-pixar-start {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 55%, #15803d 100%);
+            border: 4px solid #bbf7d0;
+            box-shadow: 0 10px 0 #14532d, 0 0 35px rgba(74, 222, 128, 0.75);
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+        }
+
+        .btn-pixar-start:hover {
+            transform: translateY(-4px) scale(1.04);
+            box-shadow: 0 14px 0 #14532d, 0 0 50px rgba(74, 222, 128, 0.95);
+        }
+
+        .btn-pixar-start:active {
+            transform: translateY(5px) scale(0.98);
+            box-shadow: 0 4px 0 #14532d, 0 0 20px rgba(74, 222, 128, 0.7);
+        }
+
+        /* Жауап батырмалары (A, B, C, D) */
+        .answer-btn {
+            position: relative;
+            overflow: hidden;
+            border-radius: 22px;
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+            cursor: pointer;
+        }
+
+        .answer-btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 5%;
+            right: 5%;
+            height: 40%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 100%);
+            border-radius: 20px;
+            pointer-events: none;
+        }
+
+        .answer-btn:hover:not(:disabled) {
+            transform: translateY(-4px) scale(1.02);
+            filter: brightness(1.1);
+        }
+
+        .answer-btn:active:not(:disabled) {
+            transform: translateY(3px) scale(0.98);
+        }
+
+        .ans-theme-0 {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            box-shadow: 0 7px 0 #075985, 0 12px 24px rgba(2, 132, 199, 0.4);
+        }
+        .ans-theme-1 {
+            background: linear-gradient(180deg, #c084fc 0%, #9333ea 100%);
+            box-shadow: 0 7px 0 #581c87, 0 12px 24px rgba(147, 51, 234, 0.4);
+        }
+        .ans-theme-2 {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            box-shadow: 0 7px 0 #92400e, 0 12px 24px rgba(217, 119, 6, 0.4);
+        }
+        .ans-theme-3 {
+            background: linear-gradient(180deg, #f472b6 0%, #db2777 100%);
+            box-shadow: 0 7px 0 #831843, 0 12px 24px rgba(219, 39, 119, 0.4);
+        }
+
+        .answer-btn.correct-picked {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%) !important;
+            box-shadow: 0 7px 0 #14532d, 0 0 35px #4ade80 !important;
+            border-color: #ffffff !important;
+            transform: scale(1.05);
+        }
+
+        .answer-btn.wrong-picked {
+            background: linear-gradient(180deg, #f87171 0%, #b91c1c 100%) !important;
+            box-shadow: 0 4px 0 #7f1d1d !important;
+            opacity: 0.55;
+            cursor: not-allowed;
+            animation: softShake 0.45s ease-in-out;
+        }
+
+        @keyframes softShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-7px); }
+            80% { transform: translateX(7px); }
+        }
+
+        /* Шыны тәрізді карточка */
+        .glass-panel {
+            background: rgba(12, 22, 46, 0.68);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 3px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        /* Алтын түсті мәтін анимациясы */
+        .gold-text {
+            background: linear-gradient(180deg, #fffbeb 0%, #fde047 45%, #f59e0b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.65));
+        }
+
+        /* Сұрақтар мен баннерлердің пайда болу анимациясы */
+        .pop-in {
+            animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.75) translateY(25px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .fade-out-up {
+            animation: fadeOutUp 0.4s ease-in forwards;
+        }
+
+        @keyframes fadeOutUp {
+            0% { opacity: 1; transform: scale(1) translateY(0); }
+            100% { opacity: 0; transform: scale(0.9) translateY(-20px); }
+        }
+
+        /* Ғарыштық дыбыс толқыны (эквалайзер) */
+        .wave-bar {
+            width: 6px;
+            border-radius: 99px;
+            background: #38bdf8;
+            animation: waveBounce 0.8s infinite ease-in-out alternate;
+        }
+
+        @keyframes waveBounce {
+            0% { height: 10px; opacity: 0.5; }
+            100% { height: 34px; opacity: 1; }
+        }
+
+        /* Ұялы экран мен 16:9 экрандарға бейімделу */
+        .hidden-screen {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Әлем (Three.js) -->
+    <div id="game-canvas-container"></div>
+
+    <!-- 2D Жұлдыз шашылу эффектісі -->
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- Жарқыл эффектісі -->
+    <div id="screen-flash"></div>
+
+    <!-- Бастапқы ҚАУІП ТӨНДІ виньеткасы -->
+    <div id="danger-vignette" class="danger-vignette"></div>
+
+    <!-- ОЙЫН ИНТЕРФЕЙСІ -->
+    <div id="ui-layer">
+
+        <!-- ЖОҒАРҒЫ ПАНЕЛЬ (Ойын кезінде көрінеді) -->
+        <header id="top-hud" class="w-full max-w-6xl mx-auto flex items-center justify-between gap-3 hidden-screen interactive">
+            <!-- Кезең көрсеткіші -->
+            <div class="glass-panel rounded-2xl px-4 py-2 sm:px-6 sm:py-3 flex items-center gap-3">
+                <span class="text-xl sm:text-2xl">🌍</span>
+                <div>
+                    <div id="hud-stage-label" class="text-sm sm:text-lg font-extrabold tracking-wide text-sky-300">
+                        1 / 8 КЕЗЕҢ
+                    </div>
+                    <!-- 8 кезеңнің жұлдызшалы жолағы -->
+                    <div id="progress-dots" class="flex items-center gap-1.5 mt-1"></div>
+                </div>
+            </div>
+
+            <!-- Ұпай және Дыбыс батырмасы -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="glass-panel rounded-2xl px-4 py-2 sm:px-6 sm:py-3 flex items-center gap-2">
+                    <span class="text-xl sm:text-2xl">⭐</span>
+                    <span class="text-sm sm:text-lg font-bold text-amber-200">ҰПАЙ:</span>
+                    <span id="hud-score" class="text-xl sm:text-2xl font-black text-amber-400">0</span>
+                </div>
+                <button id="sound-toggle-btn" onclick="toggleSound()" title="Дыбысты қосу/өшіру"
+                    class="glass-panel rounded-2xl p-3 sm:p-3.5 text-xl sm:text-2xl hover:bg-white/20 transition cursor-pointer">
+                    🔊
+                </button>
+            </div>
+        </header>
+
+        <!-- 1. БАСТАПҚЫ ЭКРАН (TITLE SCREEN) -->
+        <section id="start-screen" class="flex-1 flex flex-col items-center justify-between py-4 sm:py-8 text-center">
+            <div class="pop-in flex flex-col items-center gap-3 mt-2">
+                <!-- ҚАУІП ТӨНДІ белгісі -->
+                <div class="inline-flex items-center gap-2.5 bg-red-600/90 border-2 border-red-300 px-6 py-2 rounded-full shadow-[0_0_30px_rgba(239,68,68,0.85)] animate-pulse">
+                    <span class="text-2xl sm:text-3xl">🚨</span>
+                    <span class="text-lg sm:text-2xl font-black tracking-widest uppercase text-white">ҚАУІП ТӨНДІ!</span>
+                    <span class="text-2xl sm:text-3xl">🚨</span>
+                </div>
+
+                <h1 class="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-white drop-shadow-[0_6px_20px_rgba(0,0,0,0.85)] max-w-4xl leading-tight mt-1">
+                    ТАБИҒАТТЫ ҚҰТҚАРУ <span class="text-emerald-400">МИССИЯСЫ</span>
+                </h1>
+                <p class="text-base sm:text-xl font-bold text-slate-200 bg-slate-900/60 px-5 py-1.5 rounded-full border border-white/15">
+                    Табиғи және жасанды материалдар • 3D Интерактивті Ойын
+                </p>
+            </div>
+
+            <!-- Төменгі бастау батырмасы (ортада Жер планетасы анық көрінуі үшін) -->
+            <div class="interactive mb-4 sm:mb-8 flex flex-col items-center gap-3">
+                <button id="start-mission-btn" onclick="startMissionIntro()"
+                    class="btn-pixar-start rounded-3xl px-8 py-4 sm:px-14 sm:py-6 text-2xl sm:text-4xl font-black tracking-wide text-white cursor-pointer flex items-center gap-4">
+                    <span>🚀</span>
+                    <span>МИССИЯНЫ БАСТАУ</span>
+                </button>
+                <span class="text-xs sm:text-sm text-slate-300/80 font-medium">
+                    Планетаны тышқанмен айналдырып қарауға болады
+                </span>
+            </div>
+        </section>
+
+        <!-- 2. ҒАРЫШТЫҚ ДАУЫС ХАБАРЛАМАСЫ (INTRO TRANSMISSION) -->
+        <section id="intro-voice-screen" class="hidden-screen flex-1 flex flex-col items-center justify-end pb-6 sm:pb-12">
+            <div class="glass-panel interactive pop-in max-w-4xl w-full rounded-3xl p-6 sm:p-8 text-center border-sky-400/60">
+                <div class="flex items-center justify-center gap-3 mb-4">
+                    <div class="flex items-end gap-1.5 h-9">
+                        <div class="wave-bar" style="animation-delay: 0.0s;"></div>
+                        <div class="wave-bar" style="animation-delay: 0.15s;"></div>
+                        <div class="wave-bar" style="animation-delay: 0.3s;"></div>
+                        <div class="wave-bar" style="animation-delay: 0.45s;"></div>
+                        <div class="wave-bar" style="animation-delay: 0.2s;"></div>
+                    </div>
+                    <span class="text-sky-300 font-black text-lg sm:text-xl tracking-widest uppercase">
+                        📡 ҒАРЫШТЫҚ БАЙЛАНЫС
+                    </span>
+                </div>
+
+                <p class="text-xl sm:text-3xl font-extrabold leading-snug text-white drop-shadow mb-6">
+                    «Назар аударыңдар! Жер планетасына қауіп төніп тұр! Табиғи және жасанды материалдарды ажыратып, планетаны құтқару үшін 8 сынақтан өту қажет!»
+                </p>
+
+                <button onclick="beginQuizStages()"
+                    class="btn-pixar-start rounded-2xl px-8 py-3.5 sm:px-12 sm:py-4 text-xl sm:text-2xl font-black text-white cursor-pointer">
+                    СЫНАҚТЫ БАСТАУ ▶
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. СҰРАҚ ЖӘНЕ ЖАУАПТАР ЭКРАНЫ (8 КЕЗЕҢ) -->
+        <section id="quiz-screen" class="hidden-screen flex-1 flex flex-col justify-between items-center w-full max-w-5xl mx-auto py-2 sm:py-4">
+            <!-- Ортаңғы бөлік: СҰРАҚ КАРТОЧКАСЫ -->
+            <div class="flex-1 flex items-center justify-center w-full px-2">
+                <div id="question-card" class="glass-panel rounded-3xl px-6 py-5 sm:px-10 sm:py-8 w-full max-w-4xl text-center">
+                    <div id="question-badge" class="inline-block bg-sky-500/30 border border-sky-300/50 text-sky-200 font-extrabold text-sm sm:text-base px-4 py-1 rounded-full mb-3">
+                        1-СЫНАҚ
+                    </div>
+                    <h2 id="question-text" class="text-2xl sm:text-4xl md:text-5xl font-black text-white leading-tight drop-shadow-[0_3px_10px_rgba(0,0,0,0.6)]">
+                        Сұрақ осында шығады
+                    </h2>
+                </div>
+            </div>
+
+            <!-- Төменгі бөлік: 4 ҮЛКЕН ЖАУАП БАТЫРМАСЫ -->
+            <div id="answers-grid" class="interactive grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 w-full max-w-4xl pb-2 sm:pb-4">
+                <!-- JS арқылы 4 үлкен батырма генерацияланады -->
+            </div>
+        </section>
+
+        <!-- 4. ДҰРЫС ЖАУАП ЖӘНЕ 3D ӨЗГЕРІС БАННЕРІ -->
+        <section id="celebration-banner" class="hidden-screen flex-1 flex flex-col items-center justify-between py-4 sm:py-8 pointer-events-none">
+            <div class="pop-in text-center mt-2">
+                <div class="inline-block bg-gradient-to-r from-emerald-500 via-green-400 to-emerald-500 px-8 py-3 sm:px-12 sm:py-5 rounded-3xl border-4 border-yellow-200 shadow-[0_0_50px_rgba(74,222,128,0.9)]">
+                    <h2 class="text-2xl sm:text-5xl font-black text-white tracking-wide drop-shadow-[0_4px_8px_rgba(0,0,0,0.45)]">
+                        🌟 ЖАРАЙСЫҢ! ДҰРЫС ЖАУАП! 🌟
+                    </h2>
+                </div>
+            </div>
+
+            <div class="pop-in glass-panel rounded-3xl px-6 py-4 sm:px-10 sm:py-5 border-emerald-400/70 max-w-3xl text-center mb-4">
+                <p id="miracle-caption" class="text-xl sm:text-3xl font-extrabold text-emerald-200 drop-shadow">
+                    Табиғат оянуда...
+                </p>
+            </div>
+        </section>
+
+        <!-- ҚАТЕ ЖАУАП ХАБАРЛАМАСЫ ("ҚАЙТА ОЙЛАН!") -->
+        <div id="wrong-toast" class="hidden-screen fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 pointer-events-none">
+            <div class="pop-in bg-gradient-to-b from-orange-500 to-red-600 border-4 border-yellow-200 rounded-3xl px-8 py-4 sm:px-12 sm:py-6 shadow-[0_15px_50px_rgba(239,68,68,0.85)] text-center">
+                <div class="text-3xl sm:text-5xl font-black text-white drop-shadow">
+                    💭 ҚАЙТА ОЙЛАН!
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. ОЙЫН СОҢЫ (ЖЕҢІС ЭКРАНЫ) -->
+        <section id="victory-screen" class="hidden-screen flex-1 flex flex-col items-center justify-center p-2 sm:p-4">
+            <div class="glass-panel interactive pop-in max-w-4xl w-full rounded-[32px] p-6 sm:p-9 text-center border-amber-300/70 shadow-[0_0_70px_rgba(251,191,36,0.45)]">
+                <div class="text-4xl sm:text-6xl mb-2">🏆🌍✨</div>
+                <h1 class="gold-text text-2xl sm:text-4xl md:text-5xl font-black leading-tight mb-5">
+                    ҚҰТТЫҚТАЙМЫЗ!<br>СЕН ЖЕР ПЛАНЕТАСЫН ҚҰТҚАРДЫҢ!
+                </h1>
+
+                <!-- Статистика карточкалары -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                    <div class="bg-emerald-950/70 border-2 border-emerald-400/50 rounded-2xl p-4">
+                        <div class="text-emerald-200 font-bold text-sm sm:text-lg">ДҰРЫС ЖАУАП САНЫ</div>
+                        <div id="final-correct-count" class="text-3xl sm:text-5xl font-black text-emerald-400 mt-1">8 / 8</div>
+                    </div>
+                    <div class="bg-amber-950/70 border-2 border-amber-400/50 rounded-2xl p-4">
+                        <div class="text-amber-200 font-bold text-sm sm:text-lg">ЖИНАҒАН ҰПАЙЫҢ</div>
+                        <div id="final-score" class="text-3xl sm:text-5xl font-black text-amber-400 mt-1">80 / 80</div>
+                    </div>
+                </div>
+
+                <!-- 8 тапсырманың нәтижесі -->
+                <div class="bg-slate-900/65 rounded-2xl p-4 border border-white/15 mb-6">
+                    <div class="text-sky-200 font-bold text-sm sm:text-base mb-3 uppercase tracking-wider">
+                        8 ТАПСЫРМАНЫҢ НӘТИЖЕСІ
+                    </div>
+                    <div id="final-results-grid" class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                        <!-- JS толтырады -->
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-4">
+                    <button onclick="restartGame()"
+                        class="btn-pixar-start rounded-2xl px-8 py-4 sm:px-12 sm:py-5 text-xl sm:text-3xl font-black text-white cursor-pointer flex items-center gap-3">
+                        <span>🔄</span>
+                        <span>ҚАЙТА ОЙНАУ</span>
+                    </button>
+                    <button onclick="toggleVictoryPreview()"
+                        class="glass-panel hover:bg-white/20 rounded-2xl px-6 py-4 text-base sm:text-xl font-bold text-sky-200 cursor-pointer transition">
+                        🌍 Планетаны тамашалау
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Планетаны тамашалау режимінен нәтижеге қайту батырмасы -->
+        <div id="back-to-results-bar" class="hidden-screen interactive fixed bottom-6 left-1/2 -translate-x-1/2 z-30 flex gap-3">
+            <button onclick="toggleVictoryPreview()"
+                class="glass-panel hover:bg-white/25 rounded-2xl px-6 py-3 text-lg sm:text-xl font-extrabold text-amber-300 border-amber-300/60 cursor-pointer">
+                🏆 Нәтижені көру
+            </button>
+            <button onclick="restartGame()"
+                class="btn-pixar-start rounded-2xl px-6 py-3 text-lg sm:text-xl font-black text-white cursor-pointer">
+                🔄 ҚАЙТА ОЙНАУ
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. ОЙЫН ДЕРЕКТЕРІ: 8 КЕЗЕҢ СҰРАҚТАРЫ МЕН ТАБИҒИ ӨЗГЕРІСТЕР
+           ========================================================================= */
+        const STAGES = [
+            {
+                question: "1. Табиғи материалды тап.",
+                options: ["Пластмасса", "Ағаш", "Шыны", "Полиэтилен"],
+                correctIndex: 1, // B) Ағаш
+                miracleText: "☁️✨ Жерді қоршаған қара бұлттар тарап, аспан жарқырады!"
+            },
+            {
+                question: "2. Жасанды материал қайсысы?",
+                options: ["Мақта", "Жүн", "Пластмасса", "Тас"],
+                correctIndex: 2, // C) Пластмасса
+                miracleText: "🌿 Қураған ағаштардың бұтақтарынан жасыл жапырақтар өсіп шықты!"
+            },
+            {
+                question: "3. Қай материал табиғаттан алынады?",
+                options: ["Қағаз", "Резеңке", "Темір", "Жібек"],
+                correctIndex: 3, // D) Жібек
+                miracleText: "💧 Құрғаған өзендерге мөлдір су қайта аға бастады!"
+            },
+            {
+                question: "4. Шыны қандай материалға жатады?",
+                options: ["Табиғи", "Жасанды", "Өсімдік текті", "Жануар текті"],
+                correctIndex: 1, // B) Жасанды
+                miracleText: "☀️ Қараңғы аспанда алып күн жарқырап шықты!"
+            },
+            {
+                question: "5. Мақтадан көбінесе не жасалады?",
+                options: ["Киім", "Шыны", "Пластик ыдыс", "Кірпіш"],
+                correctIndex: 0, // A) Киім
+                miracleText: "🌸 Жер бетінде түрлі-түсті гүлдер бірінен соң бірі ашылды!"
+            },
+            {
+                question: "6. Қағазды неден өндіреді?",
+                options: ["Мұнайдан", "Ағаштан", "Темірден", "Тастан"],
+                correctIndex: 1, // B) Ағаштан
+                miracleText: "🌳 Үлкен ағаштар өсіп шығып, айналада жасыл орман пайда болды!"
+            },
+            {
+                question: "7. Табиғи материалдар тобын көрсет.",
+                options: [
+                    "Шыны, пластмасса, резеңке",
+                    "Ағаш, жүн, мақта",
+                    "Қағаз, пластик, шыны",
+                    "Полиэтилен, металл, пластик"
+                ],
+                correctIndex: 1, // B) Ағаш, жүн, мақта
+                miracleText: "🦋🕊️ Көбелектер ұшып, құстар аспанда айналып ұша бастады!"
+            },
+            {
+                question: "8. Қоршаған ортаны қорғау үшін не істеу керек?",
+                options: [
+                    "Қоқысты кез келген жерге тастау",
+                    "Пластикті табиғатқа қалдыру",
+                    "Қалдықтарды сұрыптау",
+                    "Ағаштарды кесу"
+                ],
+                correctIndex: 2, // C) Қалдықтарды сұрыптау
+                miracleText: "🌍💛 Бүкіл Жер планетасы жасыл түске боялып, алтын сақина жарқырады!"
+            }
+        ];
+
+        const LETTERS = ["A", "B", "C", "D"];
+
+        /* Ойын күйі (State) */
+        const gameState = {
+            currentStage: 0,           // 0..7
+            completedLevel: 0,         // 0..8 (3D өзгеріс деңгейі)
+            score: 0,                  // Жиналған ұпай (әр сұраққа +10 ұпай, қате кетпесе)
+            firstTryCorrectCount: 0,   // Бірінші реттен дұрыс жауап берген саны
+            hadWrongOnCurrent: false,  // Ағымдағы сұрақта қате болды ма
+            stageResults: [],          // Әр кезең нәтижесі: { stage, clean, points }
+            isLocked: false,           // Анимация кезінде басуды бұғаттау
+            soundEnabled: true,
+            introTimer: null,
+            previewMode: false
+        };
+
+        /* =========================================================================
+           2. ДЫБЫС ЖҮЙЕСІ (Tone.js + Web Speech API)
+           ========================================================================= */
+        let audioReady = false;
+        let synthBell, synthBass, synthPad;
+
+        async function initAudio() {
+            if (audioReady) return;
+            try {
+                await Tone.start();
+                synthBell = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.02, decay: 0.3, sustain: 0.2, release: 1.0 }
+                }).toDestination();
+                synthBell.volume.value = -6;
+
+                synthBass = new Tone.Synth({
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.05, decay: 0.25, sustain: 0.1, release: 0.4 }
+                }).toDestination();
+                synthBass.volume.value = -8;
+
+                synthPad = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.4, decay: 0.5, sustain: 0.4, release: 1.8 }
+                }).toDestination();
+                synthPad.volume.value = -12;
+
+                audioReady = true;
+            } catch (e) {
+                console.warn("Audio init skipped:", e);
+            }
+        }
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            document.getElementById("sound-toggle-btn").textContent = gameState.soundEnabled ? "🔊" : "🔇";
+        }
+
+        function playCosmicIntroSound() {
+            if (!gameState.soundEnabled || !audioReady) return;
+            const now = Tone.now();
+            // Ғарыштық байланыс және дабыл сигналы (Sci-Fi дыбыстық эффект)
+            synthPad.triggerAttackRelease(["C3", "G3", "D4", "A4"], "2n", now);
+            synthBell.triggerAttackRelease("G5", "16n", now + 0.05);
+            synthBell.triggerAttackRelease("C6", "16n", now + 0.22);
+            synthBell.triggerAttackRelease("E6", "8n", now + 0.40);
+            synthBell.triggerAttackRelease("B5", "8n", now + 0.65);
+            synthBell.triggerAttackRelease("G5", "4n", now + 0.85);
+            synthBass.triggerAttackRelease("C2", "2n", now + 0.1);
+            synthPad.triggerAttackRelease(["F3", "C4", "G4", "E5"], "1n", now + 1.1);
+        }
+
+        function playCorrectSound(stageNum) {
+            if (!gameState.soundEnabled || !audioReady) return;
+            const now = Tone.now();
+            // Әр кезең сайын сәл биіктейтін шаттық аккорды
+            const baseNotes = ["C5", "E5", "G5", "C6"];
+            baseNotes.forEach((note, i) => {
+                synthBell.triggerAttackRelease(note, "8n", now + i * 0.09);
+            });
+            synthPad.triggerAttackRelease(["C4", "E4", "G4"], "2n", now + 0.15);
+            if (stageNum === 8) {
+                // Соңғы үлкен жеңіс фанфары
+                ["G5", "A5", "B5", "C6", "E6"].forEach((n, idx) => {
+                    synthBell.triggerAttackRelease(n, "4n", now + 0.45 + idx * 0.11);
+                });
+            }
+        }
+
+        function playWrongSound() {
+            if (!gameState.soundEnabled || !audioReady) return;
+            const now = Tone.now();
+            synthBass.triggerAttackRelease("E3", "8n", now);
+            synthBass.triggerAttackRelease("C3", "4n", now + 0.14);
+        }
+
+        /* =========================================================================
+           3. 2D ЖҰЛДЫЗДАР ШАШЫЛУ ЭФФЕКТІСІ (FX CANVAS)
+           ========================================================================= */
+        const fxCanvas = document.getElementById("fx-canvas");
+        const fxCtx = fxCanvas.getContext("2d");
+        let fxParticles = [];
+
+        function resizeFxCanvas() {
+            fxCanvas.width = window.innerWidth;
+            fxCanvas.height = window.innerHeight;
+        }
+
+        function spawnStarConfetti(count = 75) {
+            const colors = ["#fde047", "#4ade80", "#38bdf8", "#f472b6", "#fb923c", "#ffffff"];
+            const cx = fxCanvas.width / 2;
+            const cy = fxCanvas.height / 2;
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 4 + Math.random() * 14;
+                fxParticles.push({
+                    x: cx + (Math.random() - 0.5) * 120,
+                    y: cy + (Math.random() - 0.5) * 80,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3,
+                    size: 6 + Math.random() * 12,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * Math.PI * 2,
+                    rotSpeed: (Math.random() - 0.5) * 0.25,
+                    alpha: 1,
+                    decay: 0.012 + Math.random() * 0.012
+                });
+            }
+        }
+
+        function drawStarShape(ctx, x, y, spikes, outerR, innerR, rot, color, alpha) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rot);
+            ctx.globalAlpha = Math.max(0, alpha);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            let step = Math.PI / spikes;
+            for (let i = 0; i < spikes * 2; i++) {
+                let r = (i % 2 === 0) ? outerR : innerR;
+                let a = i * step;
+                if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function updateFxCanvas() {
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            for (let i = fxParticles.length - 1; i >= 0; i--) {
+                const p = fxParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.18; // жеңіл тартылыс
+                p.vx *= 0.985;
+                p.rotation += p.rotSpeed;
+                p.alpha -= p.decay;
+                if (p.alpha <= 0) {
+                    fxParticles.splice(i, 1);
+                } else {
+                    drawStarShape(fxCtx, p.x, p.y, 5, p.size, p.size * 0.45, p.rotation, p.color, p.alpha);
+                }
+            }
+        }
+
+        /* =========================================================================
+           4. THREE.JS 3D ӘЛЕМІ — PIXAR СТИЛІНДЕГІ ЖЕР ПЛАНЕТАСЫ
+           ========================================================================= */
+        let scene, camera, renderer, clock;
+        let earthGroup, oceanMesh, atmosphereMesh;
+        let continentMeshes = [];
+        let smogGroup, smogClouds = [];
+        let happyCloudsGroup;
+        let initialTreeLeaves = [];
+        let riverMeshes = [], waterfallDrops = [];
+        let sunGroup, sunRaysGroup;
+        let flowerObjects = [];
+        let forestTrees = [];
+        let creaturesGroup, butterflies = [], birds = [];
+        let goldenRingGroup, goldenRingMesh;
+        let ambientLight, sunLight, hemiLight;
+        let spaceStars;
+        let burst3DGroup, burst3DParticles = [];
+
+        // Анимациялық нысаналы мәндер (Smooth lerping)
+        const envTarget = {
+            bgColor: new THREE.Color(0x070912),
+            oceanColor: new THREE.Color(0x3a404a),
+            landColor: new THREE.Color(0x5a554e),
+            atmoColor: new THREE.Color(0x4b5563),
+            atmoOpacity: 0.14,
+            sunIntensity: 0.65,
+            ambientIntensity: 0.55,
+            sunScale: 0.001,
+            leavesScale: 0.001,
+            waterActive: 0,
+            flowersScale: 0.001,
+            forestScale: 0.001,
+            creaturesScale: 0.001,
+            goldenRingScale: 0.001,
+            smogDispersed: 0,
+            cameraZ: 9.2
+        };
+
+        // Тышқанмен / саусақпен айналдыру айнымалылары
+        let isDragging = false;
+        let prevPointer = { x: 0, y: 0 };
+        let userRotVelocity = { x: 0, y: 0 };
+
+        const PLANET_RADIUS = 2.85;
+
+        /**
+         * Сфера бетінде кез келген бағыт бойынша объектіні дәл орналастыру көмекшісі
+         */
+        function placeOnSphere(obj, latDeg, lonDeg, radiusOffset = 0) {
+            const phi = (90 - latDeg) * (Math.PI / 180);
+            const theta = (lonDeg + 180) * (Math.PI / 180);
+            const r = PLANET_RADIUS + radiusOffset;
+            const x = -r * Math.sin(phi) * Math.cos(theta);
+            const z = r * Math.sin(phi) * Math.sin(theta);
+            const y = r * Math.cos(phi);
+            obj.position.set(x, y, z);
+
+            // Объектінің Y осін сферадан сыртқа қарату
+            const normal = new THREE.Vector3(x, y, z).normalize();
+            obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+        }
+
+        function init3DScene() {
+            const container = document.getElementById("game-canvas-container");
+            clock = new THREE.Clock();
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x070912);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+            camera.position.set(0, 0.2, 9.2);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            container.appendChild(renderer.domElement);
+
+            // Жарықтар
+            ambientLight = new THREE.AmbientLight(0x9fb8d9, 0.55);
+            scene.add(ambientLight);
+
+            hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x1e293b, 0.5);
+            scene.add(hemiLight);
+
+            sunLight = new THREE.DirectionalLight(0xfff4d6, 0.65);
+            sunLight.position.set(10, 6, 8);
+            scene.add(sunLight);
+
+            // 1. ҒАРЫШ ЖҰЛДЫЗДАРЫ
+            createSpaceStars();
+
+            // 2. ЖЕР ПЛАНЕТАСЫНЫҢ НЕГІЗГІ ТОБЫ
+            earthGroup = new THREE.Group();
+            scene.add(earthGroup);
+
+            // Мұхит сферасы
+            const oceanGeo = new THREE.SphereGeometry(PLANET_RADIUS, 48, 48);
+            const oceanMat = new THREE.MeshStandardMaterial({
+                color: 0x3a404a,
+                roughness: 0.35,
+                metalness: 0.15
+            });
+            oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+            earthGroup.add(oceanMesh);
+
+            // Атмосфера жарқылы
+            const atmoGeo = new THREE.SphereGeometry(PLANET_RADIUS * 1.075, 40, 40);
+            const atmoMat = new THREE.MeshBasicMaterial({
+                color: 0x4b5563,
+                transparent: true,
+                opacity: 0.14,
+                side: THREE.BackSide
+            });
+            atmosphereMesh = new THREE.Mesh(atmoGeo, atmoMat);
+            earthGroup.add(atmosphereMesh);
+
+            // Құрлықтар (Pixar стиліндегі жұмсақ бедерлі аралдар)
+            createContinents();
+
+            // 1-кезең: Қара бұлттар және жарқын ақ бұлттар
+            createClouds();
+
+            // 2-кезең: Қураған ағаштар (жапырақтары өсіп шығады)
+            createInitialTrees();
+
+            // 3-кезең: Құрғаған өзендер мен сарқырама
+            createRiversAndWaterfall();
+
+            // 4-кезең: Алып 3D Күн
+            createGiantSun();
+
+            // 5-кезең: Түрлі-түсті 3D Гүлдер
+            createFlowers();
+
+            // 6-кезең: Үлкен жасыл орман
+            createForest();
+
+            // 7-кезең: Көбелектер мен құстар
+            createCreatures();
+
+            // 8-кезең: Алтын түсті жарық сақинасы
+            createGoldenRing();
+
+            // 3D Жұлдыз жарылысы тобы
+            burst3DGroup = new THREE.Group();
+            scene.add(burst3DGroup);
+
+            // Тышқан және сенсорлы басқару
+            setupPointerControls(container);
+        }
+
+        function createSpaceStars() {
+            const starGeo = new THREE.BufferGeometry();
+            const starCount = 900;
+            const positions = new Float32Array(starCount * 3);
+            const colors = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount; i++) {
+                const r = 32 + Math.random() * 65;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+                positions[i * 3 + 2] = r * Math.cos(phi);
+
+                const tint = 0.75 + Math.random() * 0.25;
+                colors[i * 3] = tint;
+                colors[i * 3 + 1] = tint;
+                colors[i * 3 + 2] = 1.0;
+            }
+            starGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+            starGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+            const starMat = new THREE.PointsMaterial({
+                size: 0.28,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.85
+            });
+            spaceStars = new THREE.Points(starGeo, starMat);
+            scene.add(spaceStars);
+        }
+
+        function createContinents() {
+            const landCoords = [
+                { lat: 25, lon: -20, s: 1.15 },
+                { lat: 10, lon: 15, s: 1.05 },
+                { lat: -22, lon: 35, s: 0.95 },
+                { lat: 35, lon: 85, s: 1.2 },
+                { lat: -10, lon: 110, s: 1.0 },
+                { lat: 20, lon: -110, s: 1.1 },
+                { lat: -28, lon: -65, s: 1.0 },
+                { lat: 55, lon: 25, s: 0.85 },
+                { lat: -45, lon: 165, s: 0.8 },
+                { lat: 5, lon: 165, s: 0.9 },
+                { lat: -15, lon: -150, s: 0.95 },
+                { lat: 48, lon: -75, s: 0.85 }
+            ];
+
+            const landMat = new THREE.MeshStandardMaterial({
+                color: 0x5a554e,
+                roughness: 0.82,
+                metalness: 0.05
+            });
+
+            landCoords.forEach((c) => {
+                const patchGeo = new THREE.CylinderGeometry(c.s * 0.95, c.s * 1.05, 0.22, 9);
+                const patch = new THREE.Mesh(patchGeo, landMat);
+                placeOnSphere(patch, c.lat, c.lon, -0.02);
+                earthGroup.add(patch);
+                continentMeshes.push(patch);
+            });
+        }
+
+        function createClouds() {
+            smogGroup = new THREE.Group();
+            earthGroup.add(smogGroup);
+
+            const smogMat = new THREE.MeshStandardMaterial({
+                color: 0x2a2d36,
+                roughness: 0.95,
+                transparent: true,
+                opacity: 0.88
+            });
+
+            // 20 қара түтінді бұлт
+            for (let i = 0; i < 20; i++) {
+                const cloud = new THREE.Group();
+                for (let j = 0; j < 3; j++) {
+                    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.32 + Math.random() * 0.22, 12, 12), smogMat.clone());
+                    puff.position.set((j - 1) * 0.28, (Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.2);
+                    cloud.add(puff);
+                }
+                const lat = (Math.random() - 0.5) * 140;
+                const lon = (i * 18) - 180;
+                placeOnSphere(cloud, lat, lon, 0.65 + Math.random() * 0.25);
+                cloud.userData.basePos = cloud.position.clone();
+                cloud.userData.dir = cloud.position.clone().normalize();
+                smogGroup.add(cloud);
+                smogClouds.push(cloud);
+            }
+
+            // Жарқын ақ бұлттар (1-кезеңнен кейін көрінеді)
+            happyCloudsGroup = new THREE.Group();
+            happyCloudsGroup.scale.setScalar(0.001);
+            earthGroup.add(happyCloudsGroup);
+
+            const whiteMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                roughness: 0.6,
+                transparent: true,
+                opacity: 0.92
+            });
+
+            for (let i = 0; i < 10; i++) {
+                const c = new THREE.Group();
+                const p1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), whiteMat);
+                const p2 = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 12), whiteMat);
+                p2.position.set(0.2, -0.03, 0);
+                const p3 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), whiteMat);
+                p3.position.set(-0.2, -0.04, 0.05);
+                c.add(p1, p2, p3);
+                placeOnSphere(c, (Math.random() - 0.5) * 110, i * 36 - 180, 0.72);
+                happyCloudsGroup.add(c);
+            }
+        }
+
+        function createInitialTrees() {
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.9 });
+            const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65 });
+
+            const treeCoords = [
+                { lat: 24, lon: -18 }, { lat: 14, lon: 18 }, { lat: -18, lon: 36 },
+                { lat: 33, lon: 88 }, { lat: -12, lon: 108 }, { lat: 22, lon: -105 },
+                { lat: -25, lon: -62 }, { lat: 52, lon: 22 }, { lat: 8, lon: 162 },
+                { lat: -16, lon: -148 }, { lat: 46, lon: -72 }, { lat: 18, lon: 10 }
+            ];
+
+            treeCoords.forEach((c) => {
+                const tree = new THREE.Group();
+                // Діңгек
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 0.45, 7), trunkMat);
+                trunk.position.y = 0.22;
+                tree.add(trunk);
+
+                // Қураған бұтақтар
+                const br1 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.035, 0.22, 6), trunkMat);
+                br1.position.set(0.07, 0.36, 0);
+                br1.rotation.z = -0.6;
+                tree.add(br1);
+
+                const br2 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.035, 0.2, 6), trunkMat);
+                br2.position.set(-0.07, 0.33, 0.04);
+                br2.rotation.z = 0.65;
+                tree.add(br2);
+
+                // Жасыл жапырақ бөрігі (2-кезеңде өсіп шығады!)
+                const leavesGroup = new THREE.Group();
+                leavesGroup.position.y = 0.48;
+                leavesGroup.scale.setScalar(0.001);
+
+                const l1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), leafMat);
+                const l2 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), leafMat);
+                l2.position.set(0.14, -0.06, 0.08);
+                const l3 = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), leafMat);
+                l3.position.set(-0.14, -0.05, -0.06);
+                leavesGroup.add(l1, l2, l3);
+
+                tree.add(leavesGroup);
+                initialTreeLeaves.push(leavesGroup);
+
+                placeOnSphere(tree, c.lat, c.lon, 0.05);
+                earthGroup.add(tree);
+            });
+        }
+
+        function createRiversAndWaterfall() {
+            // 3 құрғаған өзен арнасы (3-кезеңде көгілдір суға толады)
+            const riverMat = new THREE.MeshStandardMaterial({
+                color: 0x4b3f33,
+                emissive: 0x000000,
+                roughness: 0.25,
+                metalness: 0.2
+            });
+
+            const riverArcs = [
+                { rotY: 0.2, rotZ: 0.5 },
+                { rotY: 2.3, rotZ: -0.65 },
+                { rotY: -1.7, rotZ: 0.35 }
+            ];
+
+            riverArcs.forEach((arc) => {
+                const torus = new THREE.Mesh(
+                    new THREE.TorusGeometry(PLANET_RADIUS + 0.05, 0.075, 10, 48, Math.PI * 0.55),
+                    riverMat.clone()
+                );
+                torus.rotation.set(0.3, arc.rotY, arc.rotZ);
+                earthGroup.add(torus);
+                riverMeshes.push(torus);
+            });
+
+            // Сарқырама және ағынды мөлдір су тамшылары
+            const dropMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.9 });
+            for (let i = 0; i < 36; i++) {
+                const drop = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), dropMat);
+                drop.scale.setScalar(0.001);
+                drop.userData = {
+                    arcIndex: i % 3,
+                    progress: Math.random() * Math.PI * 0.55,
+                    speed: 0.35 + Math.random() * 0.25
+                };
+                earthGroup.add(drop);
+                waterfallDrops.push(drop);
+            }
+        }
+
+        function createGiantSun() {
+            sunGroup = new THREE.Group();
+            sunGroup.position.set(6.8, 3.8, -6.5);
+            sunGroup.scale.setScalar(0.001);
+            scene.add(sunGroup);
+
+            // Күн ядросы
+            const sunCore = new THREE.Mesh(
+                new THREE.SphereGeometry(1.75, 32, 32),
+                new THREE.MeshBasicMaterial({ color: 0xfde047 })
+            );
+            sunGroup.add(sunCore);
+
+            // Ішкі жылы жарқыл
+            const halo1 = new THREE.Mesh(
+                new THREE.SphereGeometry(2.15, 24, 24),
+                new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.35 })
+            );
+            sunGroup.add(halo1);
+
+            const halo2 = new THREE.Mesh(
+                new THREE.SphereGeometry(2.7, 24, 24),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.16 })
+            );
+            sunGroup.add(halo2);
+
+            // Айналатын мультфильмдік күн сәулелері
+            sunRaysGroup = new THREE.Group();
+            sunGroup.add(sunRaysGroup);
+            const rayMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85 });
+            for (let i = 0; i < 12; i++) {
+                const ray = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.15, 6), rayMat);
+                const angle = (i / 12) * Math.PI * 2;
+                ray.position.set(Math.cos(angle) * 2.35, Math.sin(angle) * 2.35, 0);
+                ray.rotation.z = angle - Math.PI / 2;
+                sunRaysGroup.add(ray);
+            }
+        }
+
+        function createFlowers() {
+            const petalColors = [0xf43f5e, 0xfbbf24, 0xec4899, 0xa855f7, 0xf97316, 0x38bdf8];
+            const centerMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xca8a04, emissiveIntensity: 0.3 });
+            const stemMat = new THREE.MeshStandardMaterial({ color: 0x16a34a });
+
+            for (let i = 0; i < 36; i++) {
+                const flower = new THREE.Group();
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.18, 6), stemMat);
+                stem.position.y = 0.09;
+                flower.add(stem);
+
+                const head = new THREE.Group();
+                head.position.y = 0.19;
+                const center = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), centerMat);
+                head.add(center);
+
+                const pMat = new THREE.MeshStandardMaterial({
+                    color: petalColors[i % petalColors.length],
+                    roughness: 0.4
+                });
+                for (let p = 0; p < 5; p++) {
+                    const a = (p / 5) * Math.PI * 2;
+                    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), pMat);
+                    petal.scale.set(1.2, 0.5, 1.0);
+                    petal.position.set(Math.cos(a) * 0.085, 0, Math.sin(a) * 0.085);
+                    head.add(petal);
+                }
+                flower.add(head);
+
+                const lat = (Math.random() - 0.5) * 125;
+                const lon = (i * 29) % 360 - 180;
+                placeOnSphere(flower, lat, lon, 0.05);
+                flower.scale.setScalar(0.001);
+                flower.userData.delayOffset = i * 0.03;
+                earthGroup.add(flower);
+                flowerObjects.push(flower);
+            }
+        }
+
+        function createForest() {
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
+            const pineColors = [0x15803d, 0x16a34a, 0x22c55e, 0x10b981];
+
+            for (let i = 0; i < 28; i++) {
+                const tree = new THREE.Group();
+                const h = 0.38 + Math.random() * 0.25;
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.075, h, 7), trunkMat);
+                trunk.position.y = h / 2;
+                tree.add(trunk);
+
+                const cMat = new THREE.MeshStandardMaterial({
+                    color: pineColors[i % pineColors.length],
+                    roughness: 0.6
+                });
+
+                // Үш қабатты сүйкімді шырша/ағаш
+                const cone1 = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.36, 9), cMat);
+                cone1.position.y = h + 0.06;
+                const cone2 = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.30, 9), cMat);
+                cone2.position.y = h + 0.24;
+                tree.add(cone1, cone2);
+
+                const lat = (Math.random() - 0.5) * 115;
+                const lon = (i * 41 + 15) % 360 - 180;
+                placeOnSphere(tree, lat, lon, 0.04);
+                tree.scale.setScalar(0.001);
+                earthGroup.add(tree);
+                forestTrees.push(tree);
+            }
+        }
+
+        function createCreatures() {
+            creaturesGroup = new THREE.Group();
+            creaturesGroup.scale.setScalar(0.001);
+            scene.add(creaturesGroup);
+
+            // Көбелектер
+            const bfColors = [0xf472b6, 0xfacc15, 0x38bdf8, 0xc084fc, 0xfb923c];
+            for (let i = 0; i < 14; i++) {
+                const bf = new THREE.Group();
+                const wingMat = new THREE.MeshBasicMaterial({
+                    color: bfColors[i % bfColors.length],
+                    side: THREE.DoubleSide
+                });
+                const wingGeo = new THREE.CircleGeometry(0.13, 8);
+
+                const leftWing = new THREE.Mesh(wingGeo, wingMat);
+                leftWing.position.x = -0.09;
+                const rightWing = new THREE.Mesh(wingGeo, wingMat);
+                rightWing.position.x = 0.09;
+                bf.add(leftWing, rightWing);
+
+                bf.userData = {
+                    leftWing,
+                    rightWing,
+                    orbitRadius: PLANET_RADIUS + 0.75 + Math.random() * 0.65,
+                    angle: Math.random() * Math.PI * 2,
+                    speed: 0.45 + Math.random() * 0.35,
+                    yAmp: 0.9 + Math.random() * 1.1,
+                    phase: Math.random() * Math.PI * 2
+                };
+                creaturesGroup.add(bf);
+                butterflies.push(bf);
+            }
+
+            // Құстар
+            const birdMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x38bdf8, emissiveIntensity: 0.25 });
+            for (let i = 0; i < 10; i++) {
+                const bird = new THREE.Group();
+                const body = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 6), birdMat);
+                body.rotation.x = Math.PI / 2;
+                bird.add(body);
+
+                const wGeo = new THREE.BoxGeometry(0.26, 0.025, 0.1);
+                const leftW = new THREE.Mesh(wGeo, birdMat);
+                leftW.position.x = -0.14;
+                const rightW = new THREE.Mesh(wGeo, birdMat);
+                rightW.position.x = 0.14;
+                bird.add(leftW, rightW);
+
+                bird.userData = {
+                    leftW,
+                    rightW,
+                    orbitRadius: PLANET_RADIUS + 1.15 + Math.random() * 0.7,
+                    angle: (i / 10) * Math.PI * 2,
+                    speed: 0.55 + Math.random() * 0.25,
+                    tilt: (Math.random() - 0.5) * 1.1,
+                    phase: Math.random() * Math.PI * 2
+                };
+                creaturesGroup.add(bird);
+                birds.push(bird);
+            }
+        }
+
+        function createGoldenRing() {
+            goldenRingGroup = new THREE.Group();
+            goldenRingGroup.scale.setScalar(0.001);
+            goldenRingGroup.rotation.set(1.22, 0.25, 0.15);
+            scene.add(goldenRingGroup);
+
+            const ringGeo = new THREE.TorusGeometry(PLANET_RADIUS + 1.45, 0.09, 16, 100);
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: 0xfde047,
+                transparent: true,
+                opacity: 0.92
+            });
+            goldenRingMesh = new THREE.Mesh(ringGeo, ringMat);
+            goldenRingGroup.add(goldenRingMesh);
+
+            // Сыртқы нәзік алтын сақина
+            const outerRing = new THREE.Mesh(
+                new THREE.TorusGeometry(PLANET_RADIUS + 1.65, 0.035, 12, 100),
+                new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.65 })
+            );
+            goldenRingGroup.add(outerRing);
+
+            // Алтын жұлдызшалар сақина бойымен
+            const sparkMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+            for (let i = 0; i < 24; i++) {
+                const a = (i / 24) * Math.PI * 2;
+                const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), sparkMat);
+                spark.position.set(Math.cos(a) * (PLANET_RADIUS + 1.45), Math.sin(a) * (PLANET_RADIUS + 1.45), 0);
+                goldenRingGroup.add(spark);
+            }
+        }
+
+        function spawn3DStarburst() {
+            const colors = [0xfde047, 0x4ade80, 0x38bdf8, 0xf472b6, 0xffffff];
+            for (let i = 0; i < 45; i++) {
+                const mat = new THREE.MeshBasicMaterial({
+                    color: colors[i % colors.length],
+                    transparent: true,
+                    opacity: 1
+                });
+                const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.12 + Math.random() * 0.12, 0), mat);
+                const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+                mesh.position.copy(dir.clone().multiplyScalar(PLANET_RADIUS * 0.9));
+                mesh.userData = {
+                    vel: dir.multiplyScalar(0.08 + Math.random() * 0.14),
+                    life: 1.0
+                };
+                burst3DGroup.add(mesh);
+                burst3DParticles.push(mesh);
+            }
+        }
+
+        function setupPointerControls(domEl) {
+            const onDown = (x, y) => {
+                isDragging = true;
+                prevPointer = { x, y };
+            };
+            const onMove = (x, y) => {
+                if (!isDragging) return;
+                const dx = x - prevPointer.x;
+                const dy = y - prevPointer.y;
+                userRotVelocity.y = dx * 0.008;
+                userRotVelocity.x = dy * 0.008;
+                earthGroup.rotation.y += userRotVelocity.y;
+                earthGroup.rotation.x = Math.max(-0.8, Math.min(0.8, earthGroup.rotation.x + userRotVelocity.x));
+                prevPointer = { x, y };
+            };
+            const onUp = () => { isDragging = false; };
+
+            domEl.addEventListener("mousedown", (e) => onDown(e.clientX, e.clientY));
+            window.addEventListener("mousemove", (e) => onMove(e.clientX, e.clientY));
+            window.addEventListener("mouseup", onUp);
+
+            domEl.addEventListener("touchstart", (e) => {
+                if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener("touchmove", (e) => {
+                if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener("touchend", onUp);
+        }
+
+        /**
+         * Әр дұрыс жауаптан кейін 3D планетаның күйін жаңарту
+         */
+        function apply3DStageTransformation(level) {
+            gameState.completedLevel = level;
+
+            if (level >= 1) {
+                // 1-кезең: Қара бұлттар тарап, аспан жарқырайды
+                envTarget.smogDispersed = 1;
+                envTarget.bgColor.setHex(0x0d1b38);
+                envTarget.atmoColor.setHex(0x38bdf8);
+                envTarget.atmoOpacity = 0.28;
+                envTarget.ambientIntensity = 0.72;
+                document.getElementById("danger-vignette").style.opacity = "0";
+            }
+            if (level >= 2) {
+                // 2-кезең: Қураған ағаштардан жасыл жапырақтар өсіп шығады
+                envTarget.leavesScale = 1.0;
+                envTarget.landColor.setHex(0x6b705c);
+            }
+            if (level >= 3) {
+                // 3-кезең: Құрғаған өзенге мөлдір су ағады
+                envTarget.waterActive = 1;
+                envTarget.oceanColor.setHex(0x0ea5e9);
+            }
+            if (level >= 4) {
+                // 4-кезең: Алып күн жарқырап шығады
+                envTarget.sunScale = 1.0;
+                envTarget.sunIntensity = 1.55;
+                envTarget.bgColor.setHex(0x112a54);
+                envTarget.ambientIntensity = 0.9;
+            }
+            if (level >= 5) {
+                // 5-кезең: Түрлі-түсті гүлдер ашылады
+                envTarget.flowersScale = 1.0;
+                envTarget.landColor.setHex(0x4d9e45);
+            }
+            if (level >= 6) {
+                // 6-кезең: Үлкен жасыл орман пайда болады
+                envTarget.forestScale = 1.0;
+                envTarget.landColor.setHex(0x2ea843);
+            }
+            if (level >= 7) {
+                // 7-кезең: Көбелектер мен құстар ұшады
+                envTarget.creaturesScale = 1.0;
+            }
+            if (level >= 8) {
+                // 8-кезең: Бүкіл Жер жасыл-жарқын болып, алтын сақина пайда болады
+                envTarget.goldenRingScale = 1.0;
+                envTarget.oceanColor.setHex(0x00b4ff);
+                envTarget.landColor.setHex(0x22e564);
+                envTarget.atmoColor.setHex(0x7dd3fc);
+                envTarget.atmoOpacity = 0.42;
+                envTarget.bgColor.setHex(0x0f2d5e);
+            }
+        }
+
+        function reset3DPlanet() {
+            envTarget.bgColor.setHex(0x070912);
+            envTarget.oceanColor.setHex(0x3a404a);
+            envTarget.landColor.setHex(0x5a554e);
+            envTarget.atmoColor.setHex(0x4b5563);
+            envTarget.atmoOpacity = 0.14;
+            envTarget.sunIntensity = 0.65;
+            envTarget.ambientIntensity = 0.55;
+            envTarget.sunScale = 0.001;
+            envTarget.leavesScale = 0.001;
+            envTarget.waterActive = 0;
+            envTarget.flowersScale = 0.001;
+            envTarget.forestScale = 0.001;
+            envTarget.creaturesScale = 0.001;
+            envTarget.goldenRingScale = 0.001;
+            envTarget.smogDispersed = 0;
+
+            smogClouds.forEach((c) => {
+                c.position.copy(c.userData.basePos);
+                c.scale.setScalar(1);
+                c.children.forEach((p) => { p.material.opacity = 0.88; });
+            });
+            document.getElementById("danger-vignette").style.opacity = "1";
+        }
+
+        /* =========================================================================
+           5. НЕГІЗГІ АНИМАЦИЯ ЦИКЛІ (60 FPS)
+           ========================================================================= */
+        function animateLoop() {
+            requestAnimationFrame(animateLoop);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            // Планетаның баяу айналуы
+            if (!isDragging) {
+                earthGroup.rotation.y += 0.18 * dt + userRotVelocity.y;
+                userRotVelocity.y *= 0.92;
+                userRotVelocity.x *= 0.92;
+            }
+
+            // Жұлдыздардың жай тербелуі
+            if (spaceStars) spaceStars.rotation.y += 0.015 * dt;
+
+            // Фон, мұхит, құрлық және жарық түстерін бірқалыпты өзгерту
+            scene.background.lerp(envTarget.bgColor, 0.04);
+            oceanMesh.material.color.lerp(envTarget.oceanColor, 0.04);
+            atmosphereMesh.material.color.lerp(envTarget.atmoColor, 0.04);
+            atmosphereMesh.material.opacity += (envTarget.atmoOpacity - atmosphereMesh.material.opacity) * 0.04;
+            sunLight.intensity += (envTarget.sunIntensity - sunLight.intensity) * 0.04;
+            ambientLight.intensity += (envTarget.ambientIntensity - ambientLight.intensity) * 0.04;
+
+            if (continentMeshes.length > 0) {
+                continentMeshes[0].material.color.lerp(envTarget.landColor, 0.04);
+            }
+
+            // 1-кезең: Қара бұлттардың тарауы және ақ бұлттардың пайда болуы
+            smogClouds.forEach((cloud) => {
+                if (envTarget.smogDispersed > 0.5) {
+                    cloud.position.addScaledVector(cloud.userData.dir, 0.045);
+                    cloud.scale.lerp(new THREE.Vector3(0.001, 0.001, 0.001), 0.035);
+                    cloud.children.forEach((p) => {
+                        p.material.opacity = Math.max(0, p.material.opacity - 0.02);
+                    });
+                }
+            });
+            const happyTarget = envTarget.smogDispersed > 0.5 ? 1 : 0.001;
+            happyCloudsGroup.scale.lerp(new THREE.Vector3(happyTarget, happyTarget, happyTarget), 0.04);
+            happyCloudsGroup.rotation.y += 0.08 * dt;
+
+            // 2-кезең: Ағаш жапырақтарының өсіп шығуы
+            initialTreeLeaves.forEach((leafGrp) => {
+                const s = envTarget.leavesScale;
+                leafGrp.scale.lerp(new THREE.Vector3(s, s, s), 0.07);
+            });
+
+            // 3-кезең: Өзен суының мөлдірленуі және тамшылардың ағуы
+            const targetRiverColor = envTarget.waterActive > 0.5 ? new THREE.Color(0x38e4ff) : new THREE.Color(0x4b3f33);
+            const targetRiverEmissive = envTarget.waterActive > 0.5 ? new THREE.Color(0x0284c7) : new THREE.Color(0x000000);
+            riverMeshes.forEach((rm) => {
+                rm.material.color.lerp(targetRiverColor, 0.05);
+                rm.material.emissive.lerp(targetRiverEmissive, 0.05);
+            });
+
+            waterfallDrops.forEach((drop) => {
+                const s = envTarget.waterActive > 0.5 ? 1 : 0.001;
+                drop.scale.lerp(new THREE.Vector3(s, s, s), 0.08);
+                if (envTarget.waterActive > 0.5) {
+                    drop.userData.progress = (drop.userData.progress + dt * drop.userData.speed) % (Math.PI * 0.55);
+                    const rm = riverMeshes[drop.userData.arcIndex];
+                    const a = drop.userData.progress;
+                    const r = PLANET_RADIUS + 0.13;
+                    const localPos = new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0);
+                    localPos.applyEuler(rm.rotation);
+                    drop.position.copy(localPos);
+                }
+            });
+
+            // 4-кезең: Алып Күннің шығуы және сәулелерінің айналуы
+            sunGroup.scale.lerp(new THREE.Vector3(envTarget.sunScale, envTarget.sunScale, envTarget.sunScale), 0.045);
+            sunRaysGroup.rotation.z += 0.45 * dt;
+
+            // 5-кезең: Гүлдердің ашылуы
+            flowerObjects.forEach((fl) => {
+                const s = envTarget.flowersScale;
+                fl.scale.lerp(new THREE.Vector3(s, s, s), 0.06);
+            });
+
+            // 6-кезең: Орманның өсіп шығуы
+            forestTrees.forEach((tr) => {
+                const s = envTarget.forestScale;
+                tr.scale.lerp(new THREE.Vector3(s, s, s), 0.055);
+            });
+
+            // 7-кезең: Көбелектер мен құстардың ұшуы
+            creaturesGroup.scale.lerp(new THREE.Vector3(envTarget.creaturesScale, envTarget.creaturesScale, envTarget.creaturesScale), 0.05);
+            if (envTarget.creaturesScale > 0.5) {
+                butterflies.forEach((bf) => {
+                    const d = bf.userData;
+                    d.angle += d.speed * dt;
+                    bf.position.set(
+                        Math.cos(d.angle) * d.orbitRadius,
+                        Math.sin(elapsed * 1.4 + d.phase) * d.yAmp,
+                        Math.sin(d.angle) * d.orbitRadius
+                    );
+                    bf.lookAt(0, bf.position.y, 0);
+                    const flap = Math.sin(elapsed * 18 + d.phase) * 0.75;
+                    d.leftWing.rotation.y = flap;
+                    d.rightWing.rotation.y = -flap;
+                });
+
+                birds.forEach((bird) => {
+                    const d = bird.userData;
+                    d.angle += d.speed * dt;
+                    const nx = Math.cos(d.angle) * d.orbitRadius;
+                    const nz = Math.sin(d.angle) * d.orbitRadius;
+                    const ny = Math.sin(d.angle * 2 + d.phase) * 1.1 + d.tilt;
+                    bird.position.set(nx, ny, nz);
+                    // Ұшу бағытына қарау
+                    const lookAngle = d.angle + 0.1;
+                    bird.lookAt(Math.cos(lookAngle) * d.orbitRadius, ny, Math.sin(lookAngle) * d.orbitRadius);
+                    const flap = Math.sin(elapsed * 10 + d.phase) * 0.55;
+                    d.leftW.rotation.z = flap;
+                    d.rightW.rotation.z = -flap;
+                });
+            }
+
+            // 8-кезең: Алтын сақинаның айналуы
+            goldenRingGroup.scale.lerp(new THREE.Vector3(envTarget.goldenRingScale, envTarget.goldenRingScale, envTarget.goldenRingScale), 0.045);
+            goldenRingGroup.rotation.z += 0.55 * dt;
+
+            // 3D Жұлдыз жарылысы бөлшектері
+            for (let i = burst3DParticles.length - 1; i >= 0; i--) {
+                const p = burst3DParticles[i];
+                p.position.add(p.userData.vel);
+                p.rotation.x += 0.12;
+                p.rotation.y += 0.15;
+                p.userData.life -= 0.018;
+                p.material.opacity = Math.max(0, p.userData.life);
+                if (p.userData.life <= 0) {
+                    burst3DGroup.remove(p);
+                    p.geometry.dispose();
+                    p.material.dispose();
+                    burst3DParticles.splice(i, 1);
+                }
+            }
+
+            // 2D Жұлдызшаларды жаңарту
+            updateFxCanvas();
+
+            renderer.render(scene, camera);
+        }
+
+        /* =========================================================================
+           6. ОЙЫН БАРЫСЫ МЕН ИНТЕРФЕЙС ЛОГИКАСЫ
+           ========================================================================= */
+        function hideAllScreens() {
+            ["start-screen", "intro-voice-screen", "quiz-screen", "celebration-banner", "victory-screen"]
+                .forEach((id) => document.getElementById(id).classList.add("hidden-screen"));
+        }
+
+        function updateHUD() {
+            document.getElementById("hud-stage-label").textContent = `${gameState.currentStage + 1} / 8 КЕЗЕҢ`;
+            document.getElementById("hud-score").textContent = gameState.score;
+
+            const dotsContainer = document.getElementById("progress-dots");
+            dotsContainer.innerHTML = "";
+            for (let i = 0; i < STAGES.length; i++) {
+                const dot = document.createElement("div");
+                if (i < gameState.completedLevel) {
+                    dot.className = "w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-emerald-400 shadow-[0_0_10px_#4ade80] border border-white";
+                } else if (i === gameState.currentStage) {
+                    dot.className = "w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-amber-400 shadow-[0_0_12px_#fbbf24] border-2 border-white animate-pulse";
+                } else {
+                    dot.className = "w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-white/25";
+                }
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        async function startMissionIntro() {
+            await initAudio();
+            playCosmicIntroSound();
+
+            hideAllScreens();
+            document.getElementById("intro-voice-screen").classList.remove("hidden-screen");
+
+            // 7.5 секундтан кейін автоматты түрде 1-сынаққа өту
+            clearTimeout(gameState.introTimer);
+            gameState.introTimer = setTimeout(() => {
+                beginQuizStages();
+            }, 7500);
+        }
+
+        function beginQuizStages() {
+            clearTimeout(gameState.introTimer);
+
+            document.getElementById("top-hud").classList.remove("hidden-screen");
+            loadStage(0);
+        }
+
+        function loadStage(index) {
+            gameState.currentStage = index;
+            gameState.hadWrongOnCurrent = false;
+            gameState.isLocked = false;
+
+            hideAllScreens();
+            document.getElementById("quiz-screen").classList.remove("hidden-screen");
+            updateHUD();
+
+            const stage = STAGES[index];
+            const qCard = document.getElementById("question-card");
+            qCard.classList.remove("pop-in");
+            void qCard.offsetWidth; // reflow
+            qCard.classList.add("pop-in");
+
+            document.getElementById("question-badge").textContent = `${index + 1}-СЫНАҚ / 8`;
+            document.getElementById("question-text").textContent = stage.question;
+
+            const grid = document.getElementById("answers-grid");
+            grid.innerHTML = "";
+
+            stage.options.forEach((optText, idx) => {
+                const btn = document.createElement("button");
+                btn.className = `answer-btn ans-theme-${idx} pop-in px-5 py-4 sm:px-7 sm:py-5 flex items-center gap-4 text-left`;
+                btn.style.animationDelay = `${idx * 0.06}s`;
+                btn.innerHTML = `
+                    <span class="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white/25 border-2 border-white/60 flex items-center justify-center text-xl sm:text-2xl font-black text-white shadow-inner">
+                        ${LETTERS[idx]}
+                    </span>
+                    <span class="text-lg sm:text-2xl md:text-3xl font-extrabold text-white leading-snug">
+                        ${optText}
+                    </span>
+                `;
+                btn.onclick = () => handleAnswerClick(idx, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        function handleAnswerClick(selectedIdx, btnElement) {
+            if (gameState.isLocked) return;
+
+            const stage = STAGES[gameState.currentStage];
+            const isCorrect = (selectedIdx === stage.correctIndex);
+
+            if (isCorrect) {
+                gameState.isLocked = true;
+                btnElement.classList.add("correct-picked");
+
+                // Ұпай есептеу (қате жауап болмаса +10 ұпай, қате болған сұраққа 0 ұпай)
+                const earnedPoints = gameState.hadWrongOnCurrent ? 0 : 10;
+                gameState.score += earnedPoints;
+                if (!gameState.hadWrongOnCurrent) {
+                    gameState.firstTryCorrectCount += 1;
+                }
+                gameState.stageResults.push({
+                    stageNum: gameState.currentStage + 1,
+                    clean: !gameState.hadWrongOnCurrent,
+                    points: earnedPoints
+                });
+
+                const nextLevel = gameState.currentStage + 1;
+                playCorrectSound(nextLevel);
+                triggerCorrectEffects(nextLevel, stage.miracleText);
+            } else {
+                // Қате жауап: ұпай берілмейді, басқа жауап таңдауға мүмкіндік қалады
+                gameState.hadWrongOnCurrent = true;
+                btnElement.classList.add("wrong-picked");
+                btnElement.disabled = true;
+                playWrongSound();
+                showWrongToast();
+            }
+        }
+
+        function showWrongToast() {
+            const toast = document.getElementById("wrong-toast");
+            toast.classList.remove("hidden-screen");
+            clearTimeout(toast.hideTimer);
+            toast.hideTimer = setTimeout(() => {
+                toast.classList.add("hidden-screen");
+            }, 1300);
+        }
+
+        function triggerCorrectEffects(level, miracleText) {
+            // 1. Жарқыл эффектісі
+            const flash = document.getElementById("screen-flash");
+            flash.classList.remove("active");
+            void flash.offsetWidth;
+            flash.classList.add("active");
+
+            // 2. 2D және 3D жұлдыздар шашылуы
+            spawnStarConfetti(level === 8 ? 140 : 75);
+            spawn3DStarburst();
+
+            // 3. 3D Планетадағы үлкен анимациялық өзгеріс
+            apply3DStageTransformation(level);
+            updateHUD();
+
+            // 4. Сұрақ экранын жасырып, 3D анимацияны толық көрсету
+            setTimeout(() => {
+                hideAllScreens();
+                document.getElementById("miracle-caption").textContent = miracleText;
+                document.getElementById("celebration-banner").classList.remove("hidden-screen");
+            }, 420);
+
+            // 5. 3.7 секундтан кейін келесі кезеңге немесе жеңіс экранына өту
+            setTimeout(() => {
+                if (gameState.currentStage + 1 < STAGES.length) {
+                    loadStage(gameState.currentStage + 1);
+                } else {
+                    showVictoryScreen();
+                }
+            }, 3900);
+        }
+
+        function showVictoryScreen() {
+            hideAllScreens();
+            document.getElementById("top-hud").classList.add("hidden-screen");
+            document.getElementById("victory-screen").classList.remove("hidden-screen");
+
+            // Қосымша мерекелік жұлдыздар
+            spawnStarConfetti(120);
+
+            document.getElementById("final-correct-count").textContent = `${gameState.firstTryCorrectCount} / 8`;
+            document.getElementById("final-score").textContent = `${gameState.score} / 80`;
+
+            const grid = document.getElementById("final-results-grid");
+            grid.innerHTML = "";
+            gameState.stageResults.forEach((res) => {
+                const cell = document.createElement("div");
+                cell.className = res.clean
+                    ? "bg-emerald-500/25 border-2 border-emerald-400 rounded-xl py-2 px-1 flex flex-col items-center"
+                    : "bg-sky-500/20 border-2 border-sky-400/70 rounded-xl py-2 px-1 flex flex-col items-center";
+                cell.innerHTML = `
+                    <span class="text-xs font-bold text-slate-200">${res.stageNum}-кезең</span>
+                    <span class="text-2xl my-0.5">${res.clean ? "⭐" : "✅"}</span>
+                    <span class="text-xs font-extrabold ${res.clean ? "text-amber-300" : "text-sky-200"}">+${res.points}</span>
+                `;
+                grid.appendChild(cell);
+            });
+        }
+
+        function toggleVictoryPreview() {
+            gameState.previewMode = !gameState.previewMode;
+            if (gameState.previewMode) {
+                document.getElementById("victory-screen").classList.add("hidden-screen");
+                document.getElementById("back-to-results-bar").classList.remove("hidden-screen");
+            } else {
+                document.getElementById("victory-screen").classList.remove("hidden-screen");
+                document.getElementById("back-to-results-bar").classList.add("hidden-screen");
+            }
+        }
+
+        function restartGame() {
+            gameState.currentStage = 0;
+            gameState.completedLevel = 0;
+            gameState.score = 0;
+            gameState.firstTryCorrectCount = 0;
+            gameState.hadWrongOnCurrent = false;
+            gameState.stageResults = [];
+            gameState.isLocked = false;
+            gameState.previewMode = false;
+
+            document.getElementById("back-to-results-bar").classList.add("hidden-screen");
+            document.getElementById("top-hud").classList.add("hidden-screen");
+            reset3DPlanet();
+
+            hideAllScreens();
+            document.getElementById("start-screen").classList.remove("hidden-screen");
+        }
+
+        /* =========================================================================
+           7. ЭКРАН ӨЛШЕМІН БЕЙІМДЕУ ЖӘНЕ ІСКЕ ҚОСУ (window.onload)
+           ========================================================================= */
+        window.addEventListener("resize", () => {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            resizeFxCanvas();
+        });
+
+        window.onload = function () {
+            resizeFxCanvas();
+            init3DScene();
+            animateLoop();
+        };
+    </script>
+</body>
+</html>
