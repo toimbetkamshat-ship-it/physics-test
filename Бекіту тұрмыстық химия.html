@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ҚҰПИЯ ЗЕРТХАНА: ТАЗАЛЫҚ КОДЫ — 3D Блиц-Ойын</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (3D Graphics) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Tone.js (Futuristic Sound Effects) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Exo 2 & Rubik (Kazakh Cyrillic support) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700;800;900&family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Rubik', 'Exo 2', sans-serif;
+            /* Ашық, жарқын химия-жаратылыстану фоны */
+            background: linear-gradient(135deg, #38bdf8 0%, #2dd4bf 48%, #a7f3d0 100%);
+            color: #0f172a;
+        }
+
+        /* Жұмсақ күн сәулесі мен ашық аура */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 18% 20%, rgba(255, 255, 255, 0.55) 0%, transparent 45%),
+                radial-gradient(circle at 82% 22%, rgba(254, 240, 138, 0.45) 0%, transparent 42%),
+                radial-gradient(circle at 50% 88%, rgba(167, 243, 208, 0.65) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .font-cyber {
+            font-family: 'Exo 2', 'Rubik', sans-serif;
+        }
+
+        /* 3D Химия-жаратылыстану фоны контейнері */
+        #lab-canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: grab;
+        }
+
+        #lab-canvas-container:active {
+            cursor: grabbing;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 2D Эффектілер қабаты (көтерілетін көпіршіктер, ұшқындар) */
+        #fx-overlay-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 30;
+            pointer-events: none;
+        }
+
+        /* Қате жауап қызыл жарық жарқылы */
+        #wrong-flash {
+            position: fixed;
+            inset: 0;
+            z-index: 38;
+            pointer-events: none;
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.5) 0%, rgba(220, 38, 38, 0.92) 100%);
+            box-shadow: inset 0 0 140px rgba(185, 28, 28, 0.95);
+            opacity: 0;
+        }
+
+        #wrong-flash.flash-red {
+            animation: redBlink 0.9s ease-out;
+        }
+
+        @keyframes redBlink {
+            0% { opacity: 0; }
+            18% { opacity: 0.95; }
+            42% { opacity: 0.4; }
+            68% { opacity: 0.85; }
+            100% { opacity: 0; }
+        }
+
+        /* Дұрыс жауап жарқылы */
+        #correct-flash {
+            position: fixed;
+            inset: 0;
+            z-index: 35;
+            pointer-events: none;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.75) 0%, rgba(52, 211, 153, 0.35) 55%, transparent 100%);
+            opacity: 0;
+        }
+
+        #correct-flash.flash-cyan {
+            animation: cyanBurst 0.8s ease-out;
+        }
+
+        @keyframes cyanBurst {
+            0% { opacity: 0; transform: scale(0.85); }
+            25% { opacity: 0.85; transform: scale(1.04); }
+            100% { opacity: 0; transform: scale(1.2); }
+        }
+
+        /* UI Қабаты */
+        #ui-root {
+            position: fixed;
+            inset: 0;
+            z-index: 25;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: clamp(10px, 1.8vw, 22px);
+        }
+
+        .interactive {
+            pointer-events: auto;
+        }
+
+        /* Ашық шыны карточка (Bright Science Glassmorphism) */
+        .holo-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 3px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 16px 38px rgba(14, 116, 144, 0.22), inset 0 1px 0 rgba(255, 255, 255, 1);
+            color: #0f172a;
+        }
+
+        /* Жарқын негізгі батырма */
+        .btn-neon-primary {
+            background: linear-gradient(135deg, #0284c7 0%, #0d9488 55%, #10b981 100%);
+            border: 3px solid #ffffff;
+            box-shadow: 0 8px 0 #0f766e, 0 12px 30px rgba(13, 148, 136, 0.45);
+            transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, filter 0.16s ease;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+        }
+
+        .btn-neon-primary:hover {
+            transform: translateY(-4px) scale(1.03);
+            box-shadow: 0 12px 0 #0f766e, 0 16px 40px rgba(13, 148, 136, 0.6);
+            filter: brightness(1.08);
+        }
+
+        .btn-neon-primary:active {
+            transform: translateY(4px) scale(0.98);
+            box-shadow: 0 3px 0 #0f766e, 0 6px 15px rgba(13, 148, 136, 0.4);
+        }
+
+        /* Жауап батырмалары */
+        .quiz-option-btn {
+            position: relative;
+            overflow: hidden;
+            border-radius: 22px;
+            background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
+            border: 3px solid #7dd3fc;
+            box-shadow: 0 7px 0 #0284c7, 0 10px 24px rgba(2, 132, 199, 0.22);
+            color: #0f172a;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+        }
+
+        .quiz-option-btn:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.015);
+            border-color: #0ea5e9;
+            background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
+            box-shadow: 0 10px 0 #0284c7, 0 14px 30px rgba(2, 132, 199, 0.35);
+        }
+
+        .quiz-option-btn:active:not(:disabled) {
+            transform: translateY(3px) scale(0.99);
+        }
+
+        .quiz-option-btn.opt-correct {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+            border-color: #ffffff !important;
+            color: #ffffff !important;
+            box-shadow: 0 7px 0 #047857, 0 0 35px rgba(16, 185, 129, 0.75) !important;
+            transform: scale(1.03);
+        }
+
+        .quiz-option-btn.opt-correct span {
+            color: #ffffff !important;
+            border-color: rgba(255, 255, 255, 0.8) !important;
+        }
+
+        .quiz-option-btn.opt-wrong {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+            border-color: #fecaca !important;
+            color: #ffffff !important;
+            box-shadow: 0 5px 0 #991b1b, 0 0 35px rgba(239, 68, 68, 0.85) !important;
+            animation: shakeBtn 0.4s ease;
+        }
+
+        .quiz-option-btn.opt-wrong span {
+            color: #ffffff !important;
+            border-color: rgba(255, 255, 255, 0.8) !important;
+        }
+
+        .quiz-option-btn.opt-dimmed {
+            opacity: 0.55;
+        }
+
+        @keyframes shakeBtn {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-9px); }
+            50% { transform: translateX(9px); }
+            75% { transform: translateX(-6px); }
+        }
+
+        /* Пайда болу анимациясы */
+        .pop-in {
+            animation: popInAnim 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes popInAnim {
+            0% { opacity: 0; transform: scale(0.84) translateY(20px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .stain-spot {
+            transition: all 1.2s ease-out;
+        }
+
+        .stain-spot.cleaned {
+            transform: scale(0);
+            opacity: 0;
+        }
+
+        /* Жарқын тақырып градиенті */
+        .neon-gold-text {
+            background: linear-gradient(135deg, #0284c7 0%, #0d9488 55%, #16a34a 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hidden-el {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D ХИМИЯ-ЖАРАТЫЛЫСТАНУ ФОНЫ -->
+    <div id="lab-canvas-container"></div>
+
+    <!-- 2D БӨЛШЕКТЕР (КӨТЕРІЛЕТІН КӨПІРШІКТЕР, ҰШҚЫНДАР) -->
+    <canvas id="fx-overlay-canvas"></canvas>
+
+    <!-- ЖАРҚЫЛ ҚАБАТТАРЫ -->
+    <div id="wrong-flash"></div>
+    <div id="correct-flash"></div>
+
+    <!-- НЕГІЗГІ UI ҚАБАТЫ -->
+    <div id="ui-root">
+
+        <!-- ЖОҒАРҒЫ ПАНЕЛЬ (HUD — Ойын кезінде көрінеді) -->
+        <header id="game-hud" class="hidden-el w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-4 interactive">
+            <!-- Сұрақ саны және 10 Энергия коды -->
+            <div class="holo-panel rounded-2xl px-3.5 py-2 sm:px-5 sm:py-2.5 flex items-center gap-3">
+                <div class="text-xl sm:text-2xl">🧪</div>
+                <div>
+                    <div id="hud-q-counter" class="font-cyber text-sm sm:text-lg font-black text-sky-700 tracking-wider">
+                        СҰРАҚ: 1 / 10
+                    </div>
+                    <!-- 10 энергия кодының ұяшықтары -->
+                    <div id="energy-codes-bar" class="flex items-center gap-1 mt-1"></div>
+                </div>
+            </div>
+
+            <!-- 15 СЕКУНДТЫҚ ТАЙМЕР -->
+            <div id="timer-box" class="holo-panel rounded-2xl px-4 py-2 sm:px-6 sm:py-2.5 flex flex-col items-center min-w-[140px] sm:min-w-[200px]">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg sm:text-xl">⏱️</span>
+                    <span id="hud-timer-text" class="font-cyber text-xl sm:text-3xl font-black text-teal-700 tracking-wider">15</span>
+                    <span class="text-xs sm:text-sm font-bold text-slate-600">сек</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden mt-1 border border-sky-300">
+                    <div id="hud-timer-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-100" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Ұпай және Дыбыс -->
+            <div class="flex items-center gap-2">
+                <div class="holo-panel rounded-2xl px-3.5 py-2 sm:px-5 sm:py-2.5 flex items-center gap-2">
+                    <span class="text-xl sm:text-2xl">⭐</span>
+                    <span class="text-xs sm:text-base font-extrabold text-slate-700">ҰПАЙ:</span>
+                    <span id="hud-score" class="font-cyber text-xl sm:text-3xl font-black text-amber-500">0</span>
+                </div>
+                <button id="btn-sound" onclick="toggleSound()" title="Дыбысты қосу/өшіру"
+                    class="holo-panel rounded-2xl p-2.5 sm:p-3.5 text-xl sm:text-2xl hover:bg-sky-50 transition cursor-pointer">
+                    🔊
+                </button>
+            </div>
+        </header>
+
+        <!-- 1. БАСТАПҚЫ КІРІСПЕ ЭКРАНЫ -->
+        <section id="intro-screen" class="flex-1 flex flex-col items-center justify-center py-4 sm:py-6 text-center gap-5">
+            <div class="pop-in flex flex-col items-center gap-3">
+                <div class="inline-flex items-center gap-2 bg-white/90 border-2 border-teal-400 px-5 py-1.5 rounded-full shadow-md">
+                    <span class="text-xl sm:text-2xl">🧪</span>
+                    <span class="font-cyber text-sm sm:text-base font-black tracking-wider text-teal-700 uppercase">
+                        6-СЫНЫП • ЖАРАТЫЛЫСТАНУ ЖӘНЕ ХИМИЯ
+                    </span>
+                    <span class="text-xl sm:text-2xl">🫧</span>
+                </div>
+
+                <h1 class="font-cyber text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-white drop-shadow-[0_4px_14px_rgba(14,116,144,0.55)]">
+                    ҚҰПИЯ ЗЕРТХАНА: <span class="text-yellow-200">ТАЗАЛЫҚ КОДЫ</span>
+                </h1>
+                <p id="intro-subtitle" class="text-sm sm:text-lg font-extrabold text-teal-900 bg-white/80 px-5 py-1.5 rounded-full shadow-sm">
+                    Тұрмыстық химия • Қолдану саласы • Қауіпсіздік ережелері
+                </p>
+            </div>
+
+            <!-- Кіріспе карточкасы және МИССИЯНЫ БАСТАУ батырмасы -->
+            <div id="intro-robot-panel" class="interactive pop-in holo-panel max-w-3xl w-full rounded-3xl p-5 sm:p-8">
+                <div class="flex flex-col sm:flex-row items-center gap-4 text-left">
+                    <div class="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-sky-400 to-emerald-400 border-3 border-white flex items-center justify-center text-4xl sm:text-5xl shadow-lg">
+                        🧬
+                    </div>
+                    <div class="flex-1 text-center sm:text-left">
+                        <div class="text-xs sm:text-sm font-black uppercase tracking-widest text-teal-600 mb-1">
+                            БЛИЦ-СЫНАҚ ЕРЕЖЕСІ
+                        </div>
+                        <p class="text-base sm:text-xl md:text-2xl font-extrabold text-slate-800 leading-snug">
+                            Тазалық пен қауіпсіздік құпиясын ашу үшін 10 блиц-сұраққа жауап бер! Әр сұраққа 15 секунд уақыт беріледі. Дайынсың ба?
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex justify-center">
+                    <button onclick="startMission()"
+                        class="btn-neon-primary rounded-2xl px-8 py-4 sm:px-14 sm:py-5 font-cyber text-xl sm:text-3xl font-black tracking-wider text-white cursor-pointer flex items-center gap-3">
+                        <span>🫧</span>
+                        <span>МИССИЯНЫ БАСТАУ</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. БЛИЦ-ТЕСТ СҰРАҚ ЭКРАНЫ -->
+        <section id="quiz-screen" class="hidden-el flex-1 flex flex-col justify-between items-center w-full max-w-5xl mx-auto py-2 sm:py-3">
+            <!-- Сұрақ карточкасы -->
+            <div class="flex-1 flex items-center justify-center w-full px-1">
+                <div id="question-panel" class="holo-panel rounded-3xl px-5 py-5 sm:px-10 sm:py-8 w-full max-w-4xl text-center">
+                    <div id="question-tag" class="inline-block bg-sky-100 border-2 border-sky-300 text-sky-800 font-cyber font-black text-xs sm:text-base px-4 py-1 rounded-full mb-3 tracking-widest">
+                        1-СҰРАҚ • ТАЗАЛЫҚ КОДЫ #01
+                    </div>
+                    <h2 id="question-text" class="text-xl sm:text-3xl md:text-4xl font-black text-slate-900 leading-snug">
+                        Сұрақ мәтіні
+                    </h2>
+                </div>
+            </div>
+
+            <!-- Жауап батырмалары -->
+            <div id="options-container" class="interactive grid grid-cols-1 gap-3 sm:gap-4 w-full max-w-4xl pb-1 sm:pb-3">
+                <!-- JS арқылы генерацияланады -->
+            </div>
+        </section>
+
+        <!-- 3. ЖАУАПТАН КЕЙІНГІ АНИМАЦИЯЛЫҚ КӨРІНІС БАННЕРІ -->
+        <section id="feedback-screen" class="hidden-el flex-1 flex flex-col items-center justify-between py-3 sm:py-6 pointer-events-none">
+            <!-- Жоғарғы статус (ДҰРЫС / ҚАТЕ) -->
+            <div id="feedback-status-badge" class="pop-in text-center mt-1">
+                <!-- JS толтырады -->
+            </div>
+
+            <!-- Ортаңғы көрнекі визуализация -->
+            <div id="holo-special-visual" class="hidden-el pop-in holo-panel rounded-3xl p-5 sm:p-7 max-w-xl w-full text-center">
+                <!-- JS арқылы әр сұраққа сай графика -->
+            </div>
+
+            <!-- Төменгі түсіндірме / Дұрыс жауап көрсеткіші -->
+            <div id="feedback-caption-box" class="pop-in holo-panel rounded-2xl px-6 py-3.5 sm:px-10 sm:py-4 max-w-3xl w-full text-center mb-2">
+                <p id="feedback-caption-text" class="text-lg sm:text-2xl font-extrabold text-teal-800">
+                    Тазалық коды ашылды!
+                </p>
+            </div>
+        </section>
+
+        <!-- 4. 5-СҰРАҚТАН КЕЙІНГІ ЖАРТЫ ЖОЛ (MIDPOINT EVENT) -->
+        <section id="midpoint-screen" class="hidden-el flex-1 flex flex-col items-center justify-center p-4 text-center">
+            <div class="pop-in holo-panel rounded-[32px] p-6 sm:p-10 max-w-3xl w-full border-teal-400">
+                <div class="text-5xl sm:text-7xl mb-3 animate-bounce">🧪🫧✨</div>
+                <div class="font-cyber text-sm sm:text-lg font-black tracking-widest text-teal-600 uppercase mb-2">
+                    КЕРЕМЕТ НӘТИЖЕ!
+                </div>
+                <h2 class="font-cyber text-2xl sm:text-4xl md:text-5xl font-black text-sky-700 leading-tight">
+                    «БІРІНШІ КЕЗЕҢ АЯҚТАЛДЫ!<br>ЖАРТЫ ЖОЛДАН ӨТТІҢДЕР!»
+                </h2>
+                <div class="mt-5 flex justify-center gap-2">
+                    <span class="px-5 py-1.5 rounded-full bg-teal-100 border border-teal-300 text-teal-800 font-extrabold text-sm sm:text-base">
+                        Келесі 5 сынақ жүктелуде...
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. ФИНАЛ — ҚОРЫТЫНДЫ НӘТИЖЕ ЭКРАНЫ -->
+        <section id="final-screen" class="hidden-el flex-1 flex flex-col items-center justify-center p-2 sm:p-4 overflow-y-auto">
+            <div class="holo-panel interactive pop-in max-w-4xl w-full rounded-[30px] p-5 sm:p-8 text-center border-white">
+                <div class="flex items-center justify-center gap-3 mb-2">
+                    <span class="text-3xl sm:text-5xl">🧪</span>
+                    <span class="text-3xl sm:text-5xl">🏆</span>
+                    <span class="text-3xl sm:text-5xl">🫧</span>
+                </div>
+
+                <h1 class="neon-gold-text font-cyber text-xl sm:text-3xl md:text-4xl font-black leading-tight mb-2">
+                    «ҚҰТТЫҚТАЙМЫЗ! МИССИЯ ОРЫНДАЛДЫ!<br>ТАЗАЛЫҚ КОДЫ ТОЛЫҚ АШЫЛДЫ!»
+                </h1>
+
+                <!-- Нәтиже деңгейі -->
+                <div class="inline-block bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 border-2 border-amber-400 rounded-2xl px-6 py-2 my-2">
+                    <div class="text-xs sm:text-sm font-extrabold text-amber-800 uppercase tracking-widest">СЕНІҢ ДӘРЕЖЕҢ</div>
+                    <div id="final-rank-title" class="font-cyber text-xl sm:text-3xl font-black text-amber-600 tracking-wide">
+                        ЗЕРТХАНА МАМАНЫ
+                    </div>
+                </div>
+
+                <!-- 4 Негізгі статистика карточкасы -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 my-4">
+                    <div class="bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-3">
+                        <div class="text-xs sm:text-sm font-extrabold text-emerald-800">ДҰРЫС ЖАУАП</div>
+                        <div id="stat-correct" class="font-cyber text-2xl sm:text-4xl font-black text-emerald-600 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-red-50 border-2 border-red-400 rounded-2xl p-3">
+                        <div class="text-xs sm:text-sm font-extrabold text-red-800">ҚАТЕ ЖАУАП</div>
+                        <div id="stat-wrong" class="font-cyber text-2xl sm:text-4xl font-black text-red-600 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3">
+                        <div class="text-xs sm:text-sm font-extrabold text-amber-800">ЖИНАҒАН ҰПАЙ</div>
+                        <div id="stat-score" class="font-cyber text-2xl sm:text-4xl font-black text-amber-600 mt-0.5">0 / 10</div>
+                    </div>
+                    <div class="bg-sky-50 border-2 border-sky-400 rounded-2xl p-3">
+                        <div class="text-xs sm:text-sm font-extrabold text-sky-800">ТАЗАЛЫҚ КОДЫ</div>
+                        <div id="stat-codes" class="font-cyber text-2xl sm:text-4xl font-black text-sky-600 mt-0.5">0 / 10</div>
+                    </div>
+                </div>
+
+                <!-- 10 сұрақтың нәтижесі -->
+                <div class="bg-slate-50 rounded-2xl p-3 sm:p-4 border-2 border-sky-200 mb-5">
+                    <div class="text-xs sm:text-sm font-extrabold text-sky-800 uppercase tracking-widest mb-2.5">
+                        10 СҰРАҚТЫҢ НӘТИЖЕСІ
+                    </div>
+                    <div id="final-10-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 sm:gap-2">
+                        <!-- JS толтырады -->
+                    </div>
+                </div>
+
+                <!-- Батырмалар -->
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button onclick="restartGame()"
+                        class="btn-neon-primary rounded-2xl px-8 py-3.5 sm:px-12 sm:py-4 font-cyber text-lg sm:text-2xl font-black text-white cursor-pointer flex items-center gap-2.5">
+                        <span>🔄</span>
+                        <span>ҚАЙТА ОЙНАУ</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. 10 БЛИЦ-СҰРАҚ ДЕРЕКТЕРІ (Мәтіндер мен нұсқалар дәл сақталған)
+           ========================================================================= */
+        const QUIZ_DATA = [
+            {
+                id: 1,
+                question: "Кір жуғыш гель мен мата кондиционері қандай топқа жатады?",
+                options: [
+                    { text: "Ыдыс және асүй тазалығы", isCorrect: false },
+                    { text: "Кір және мата күтімі", isCorrect: true },
+                    { text: "Сантехника тазалығы", isCorrect: false }
+                ],
+                animCaption: "⚡ Зертхананың көк энергия шамдары жанып, капсула ішінде көгілдір энергия пайда болды!"
+            },
+            {
+                id: 2,
+                question: "Күйе мен май кетіргіш құралдың негізгі қолдану саласы қандай?",
+                options: [
+                    { text: "Матаны жұмсарту және иіс беру", isCorrect: false },
+                    { text: "Әйнек пен айнаны сүрту", isCorrect: false },
+                    { text: "Асүй беткейлері мен ыдыстағы май/күйені кетіру", isCorrect: true }
+                ],
+                animCaption: "🫧 Майлы беткей лезде тазарып, жарқырап кетті! Тазалық көпіршіктері ұшты!"
+            },
+            {
+                id: 3,
+                question: "Қай өнім «Үй, сантехника және арнайы күтім» тобына жатады?",
+                options: [
+                    { text: "Дақ кетіргіш", isCorrect: false },
+                    { text: "Дезинфекциялаушы құрал", isCorrect: true },
+                    { text: "Ыдыс жуғыш сұйықтық", isCorrect: false }
+                ],
+                animCaption: "🛡️ Зертханадағы қорғаныс қалқаны іске қосылып, жарық сәулесі тарады!"
+            },
+            {
+                id: 4,
+                question: "Тұрмыстық химия өнімдерін қолданғаннан кейін бөлмені неліктен желдету керек?",
+                options: [
+                    { text: "Құрал тез кебуі үшін", isCorrect: false },
+                    { text: "Зиянды булар мен иістерді кетіріп, қауіпсіздікті сақтау үшін", isCorrect: true },
+                    { text: "Көбігін тез басу үшін", isCorrect: false }
+                ],
+                animCaption: "💨 Зертхананың желдету жүйесі қосылып, таза ауа ағыны мен жарық толқындары қозғалды!"
+            },
+            {
+                id: 5,
+                question: "Қай әрекет қауіпті әрі дұрыс емес?",
+                options: [
+                    { text: "Нұсқаулықтағы мөлшерді сақтау", isCorrect: false },
+                    { text: "Тұрмыстық химияны тамақпен бірге сақтау", isCorrect: true },
+                    { text: "Қолғап киіп жұмыс істеу", isCorrect: false }
+                ],
+                animCaption: "🗄️ Қауіпті заттар қауіпсіз сақтау шкафына автоматты түрде орналастырылды!"
+            },
+            {
+                id: 6,
+                question: "Маталардағы белгілі бір дақты кетіруге арналған құрал қалай аталады?",
+                options: [
+                    { text: "Әйнек тазалағыш", isCorrect: false },
+                    { text: "Сантехника тазалағыш", isCorrect: false },
+                    { text: "Дақ кетіргіш", isCorrect: true }
+                ],
+                animCaption: "✨ Матаның үстіндегі дақ жоғалып, мата мінсіз таза күйге өзгерді!"
+            },
+            {
+                id: 7,
+                question: "Қай өнімді «Кір және мата күтімі» тобына жатқызуға болмайды?",
+                options: [
+                    { text: "Дақ кетіргіш", isCorrect: false },
+                    { text: "Мата кондиционері", isCorrect: false },
+                    { text: "Сантехника тазалағыш", isCorrect: true }
+                ],
+                animCaption: "🚀 Қате топқа түскен өнім өз орнына ұшып барып орналасты!"
+            },
+            {
+                id: 8,
+                question: "Ескі үйді жинау кезінде беткейлерді микробтан тазартып, әйнектерді сүртпекші. Оған қай топтағы құралдар қажет?",
+                options: [
+                    { text: "Үй, сантехника және арнайы күтім", isCorrect: true },
+                    { text: "Кір және мата күтімі", isCorrect: false },
+                    { text: "Ыдыс және асүй тазалығы", isCorrect: false }
+                ],
+                animCaption: "💎 Зертхананың беткейлері жарқырап, әйнектер мөлдірленді!"
+            },
+            {
+                id: 9,
+                question: "Хлор бар тазалағыш құрал мен қышқылды тазалағышты бір мезетте араластыру неге қауіпті?",
+                options: [
+                    { text: "Матаның түсі оңып кетеді", isCorrect: false },
+                    { text: "Адам денсаулығына зиянды газ бөлінуі мүмкін", isCorrect: true },
+                    { text: "Құралдың көбігі азайып кетеді", isCorrect: false }
+                ],
+                animCaption: "⚠️ Қызыл ескерту қалқаны мен қауіпсіздік белгісі жанып, қауіпті әрекетке тосқауыл қойылды!"
+            },
+            {
+                id: 10,
+                question: "Тұрмыстық химия құралдарын қолданар алдында ең алдымен не істеген дұрыс?",
+                options: [
+                    { text: "Қаптамадағы нұсқаулық пен қолдану саласын оқу", isCorrect: true },
+                    { text: "Көбірек құйып, бірден себу", isCorrect: false },
+                    { text: "Басқа құралдармен араластырып көру", isCorrect: false }
+                ],
+                animCaption: "📖✨ Нұсқаулық кітабы ашылып, ішінен алтын сәуле тарады!"
+            }
+        ];
+
+        const KZ_LETTERS = ["A", "Ә", "Б"];
+
+        /* Ойын күйі */
+        const state = {
+            currentIndex: 0,
+            score: 0,
+            wrongCount: 0,
+            results: [], // { qNum, correct }
+            timeLeft: 15,
+            timerInterval: null,
+            locked: false,
+            soundOn: true,
+            labPreviewMode: false,
+            lastCorrectPos: -1 // Дұрыс жауап үнемі бір орында тұрмауын қадағалау
+        };
+
+        /* =========================================================================
+           2. ДЫБЫС ЖҮЙЕСІ (Tone.js Футуристік синтезатор)
+           ========================================================================= */
+        let audioInit = false;
+        let synthLead, synthAlarm, synthPad, synthTick;
+
+        async function initAudio() {
+            if (audioInit) return;
+            try {
+                await Tone.start();
+                synthLead = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.02, decay: 0.22, sustain: 0.25, release: 0.9 }
+                }).toDestination();
+                synthLead.volume.value = -7;
+
+                synthAlarm = new Tone.Synth({
+                    oscillator: { type: "sawtooth" },
+                    envelope: { attack: 0.02, decay: 0.25, sustain: 0.1, release: 0.25 }
+                }).toDestination();
+                synthAlarm.volume.value = -12;
+
+                synthPad = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.35, decay: 0.4, sustain: 0.5, release: 1.5 }
+                }).toDestination();
+                synthPad.volume.value = -13;
+
+                synthTick = new Tone.Synth({
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.005, decay: 0.05, sustain: 0, release: 0.05 }
+                }).toDestination();
+                synthTick.volume.value = -14;
+
+                audioInit = true;
+            } catch (err) {
+                console.warn("Tone.js error:", err);
+            }
+        }
+
+        function toggleSound() {
+            state.soundOn = !state.soundOn;
+            document.getElementById("btn-sound").textContent = state.soundOn ? "🔊" : "🔇";
+        }
+
+        function playRobotBeep() {
+            if (!state.soundOn || !audioInit) return;
+            const now = Tone.now();
+            synthLead.triggerAttackRelease("E5", "16n", now);
+            synthLead.triggerAttackRelease("B5", "16n", now + 0.1);
+            synthLead.triggerAttackRelease("G5", "8n", now + 0.22);
+            synthPad.triggerAttackRelease(["C3", "G3", "D4"], "2n", now);
+        }
+
+        function playCorrectSound() {
+            if (!state.soundOn || !audioInit) return;
+            const now = Tone.now();
+            ["C5", "E5", "G5", "B5", "C6"].forEach((n, i) => {
+                synthLead.triggerAttackRelease(n, "16n", now + i * 0.07);
+            });
+            synthPad.triggerAttackRelease(["C4", "G4", "B4"], "2n", now + 0.1);
+        }
+
+        function playWrongAlarm() {
+            if (!state.soundOn || !audioInit) return;
+            const now = Tone.now();
+            synthAlarm.triggerAttackRelease("F3", "16n", now);
+            synthAlarm.triggerAttackRelease("D3", "8n", now + 0.16);
+        }
+
+        function playTimerTick() {
+            if (!state.soundOn || !audioInit) return;
+            synthTick.triggerAttackRelease("A5", "32n", Tone.now());
+        }
+
+        function playMidpointWaveSound() {
+            if (!state.soundOn || !audioInit) return;
+            const now = Tone.now();
+            synthPad.triggerAttackRelease(["D3", "A3", "E4", "F#4"], "1n", now);
+            ["D5", "F#5", "A5", "D6"].forEach((n, i) => {
+                synthLead.triggerAttackRelease(n, "8n", now + 0.2 + i * 0.12);
+            });
+        }
+
+        function playFinaleSound() {
+            if (!state.soundOn || !audioInit) return;
+            const now = Tone.now();
+            synthPad.triggerAttackRelease(["C3", "G3", "C4", "E4", "G4"], "1n", now);
+            const notes = ["C5", "E5", "G5", "C6", "D6", "E6", "G6"];
+            notes.forEach((n, i) => {
+                synthLead.triggerAttackRelease(n, "8n", now + i * 0.1);
+            });
+        }
+
+        /* =========================================================================
+           3. 2D FX CANVAS (Жоғары көтерілетін жарқын көпіршіктер мен ұшқындар)
+           ========================================================================= */
+        const fxCanvas = document.getElementById("fx-overlay-canvas");
+        const fxCtx = fxCanvas.getContext("2d");
+        let fxItems = [];
+        let bubbleWaveTimer = null;
+
+        function resizeFx() {
+            fxCanvas.width = window.innerWidth;
+            fxCanvas.height = window.innerHeight;
+        }
+
+        /**
+         * Дұрыс жауапта көптеген әдемі мөлдір көпіршіктерді төменнен жоғары көтеру
+         */
+        function spawnBubbles(count = 70) {
+            const palette = [
+                { stroke: "#ffffff", fill: "rgba(255, 255, 255, 0.35)" },
+                { stroke: "#e0f2fe", fill: "rgba(56, 189, 248, 0.32)" },
+                { stroke: "#ccfbf1", fill: "rgba(45, 212, 191, 0.32)" },
+                { stroke: "#fef9c3", fill: "rgba(253, 224, 71, 0.28)" },
+                { stroke: "#f3e8ff", fill: "rgba(192, 132, 252, 0.28)" }
+            ];
+            for (let i = 0; i < count; i++) {
+                const style = palette[Math.floor(Math.random() * palette.length)];
+                fxItems.push({
+                    type: "bubble",
+                    x: Math.random() * fxCanvas.width,
+                    y: fxCanvas.height + 15 + Math.random() * 220,
+                    vx: (Math.random() - 0.5) * 1.8,
+                    vy: -(3.2 + Math.random() * 5.2),
+                    r: 10 + Math.random() * 26,
+                    wobble: Math.random() * Math.PI * 2,
+                    alpha: 0.95,
+                    stroke: style.stroke,
+                    fill: style.fill
+                });
+            }
+        }
+
+        function launchRisingBubblesCelebration(waves = 3) {
+            spawnBubbles(65);
+            let sent = 1;
+            clearInterval(bubbleWaveTimer);
+            bubbleWaveTimer = setInterval(() => {
+                spawnBubbles(35);
+                sent += 1;
+                if (sent >= waves) clearInterval(bubbleWaveTimer);
+            }, 420);
+        }
+
+        function spawnGoldSparks(count = 55) {
+            const cx = fxCanvas.width / 2;
+            const cy = fxCanvas.height / 2;
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 3 + Math.random() * 10;
+                fxItems.push({
+                    type: "spark",
+                    x: cx,
+                    y: cy,
+                    vx: Math.cos(a) * sp,
+                    vy: Math.sin(a) * sp,
+                    r: 3.5 + Math.random() * 6,
+                    alpha: 1,
+                    color: Math.random() > 0.35 ? "#fde047" : "#ffffff"
+                });
+            }
+        }
+
+        function update2DFx() {
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            for (let i = fxItems.length - 1; i >= 0; i--) {
+                const p = fxItems[i];
+                if (p.type === "bubble") {
+                    p.wobble += 0.06;
+                    p.x += p.vx + Math.sin(p.wobble) * 1.1;
+                    p.y += p.vy;
+                    p.alpha -= 0.0032;
+
+                    fxCtx.save();
+                    fxCtx.globalAlpha = Math.max(0, p.alpha);
+                    fxCtx.fillStyle = p.fill;
+                    fxCtx.strokeStyle = p.stroke;
+                    fxCtx.lineWidth = 2.5;
+                    fxCtx.beginPath();
+                    fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    fxCtx.fill();
+                    fxCtx.stroke();
+
+                    // Көпіршіктің жылтыр сәулесі
+                    fxCtx.fillStyle = "rgba(255, 255, 255, 0.85)";
+                    fxCtx.beginPath();
+                    fxCtx.arc(p.x - p.r * 0.32, p.y - p.r * 0.32, p.r * 0.24, 0, Math.PI * 2);
+                    fxCtx.fill();
+                    fxCtx.restore();
+
+                    if (p.y < -60 || p.alpha <= 0) fxItems.splice(i, 1);
+                } else if (p.type === "spark") {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vx *= 0.96;
+                    p.vy *= 0.96;
+                    p.alpha -= 0.018;
+                    fxCtx.save();
+                    fxCtx.globalAlpha = Math.max(0, p.alpha);
+                    fxCtx.fillStyle = p.color;
+                    fxCtx.beginPath();
+                    fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    fxCtx.fill();
+                    fxCtx.restore();
+                    if (p.alpha <= 0) fxItems.splice(i, 1);
+                }
+            }
+        }
+
+        /* =========================================================================
+           4. THREE.JS — АШЫҚ, ЖАРҚЫН ХИМИЯ-ЖАРАТЫЛЫСТАНУ 3D ФОНЫ
+              (Техникасыз: тек молекулалар, мөлдір көпіршіктер және химиялық колбалар)
+           ========================================================================= */
+        let scene, camera, renderer, clock;
+        let bgGroup;
+        let molecules = [];
+        let bgBubbles3D = [];
+        let flasks = [];
+        let cameraOrbitAngle = 0;
+        let isDragging = false, prevX = 0;
+
+        function init3DScienceBg() {
+            const container = document.getElementById("lab-canvas-container");
+            clock = new THREE.Clock();
+
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 0.4, 11.5);
+            camera.lookAt(0, 0, 0);
+
+            // Мөлдір 3D canvas (артқы ашық градиент фон көрініп тұруы үшін)
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+            renderer.setClearColor(0x000000, 0);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            // Ашық, жылы жарықтандыру
+            const amb = new THREE.AmbientLight(0xffffff, 0.95);
+            scene.add(amb);
+
+            const sunLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
+            sunLight.position.set(6, 10, 8);
+            scene.add(sunLight);
+
+            const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.55);
+            rimLight.position.set(-7, -4, 5);
+            scene.add(rimLight);
+
+            bgGroup = new THREE.Group();
+            scene.add(bgGroup);
+
+            // 1. Түрлі-түсті 3D су және химия молекулалары
+            createFloatingMolecules();
+
+            // 2. Фонда баяу көтерілетін 3D мөлдір көпіршіктер
+            createBackground3DBubbles();
+
+            // 3. Шеттерінде қалқып тұратын әдемі химиялық колбалар
+            createColorfulFlasks();
+
+            setupDragControls(container);
+        }
+
+        function createFloatingMolecules() {
+            const spots = [
+                { x: -6.0, y: 2.8, z: -2.2, color: 0x0284c7 },
+                { x: 6.2, y: 2.5, z: -2.5, color: 0x10b981 },
+                { x: -5.4, y: -2.5, z: -1.6, color: 0x8b5cf6 },
+                { x: 5.8, y: -2.3, z: -1.8, color: 0xf59e0b },
+                { x: 0.4, y: 3.9, z: -4.2, color: 0xec4899 }
+            ];
+
+            spots.forEach((s, idx) => {
+                const mol = new THREE.Group();
+                mol.position.set(s.x, s.y, s.z);
+
+                const center = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.42, 20, 20),
+                    new THREE.MeshStandardMaterial({ color: s.color, roughness: 0.22, metalness: 0.08 })
+                );
+                mol.add(center);
+
+                const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+                const bondMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.3 });
+
+                const dirs = [
+                    new THREE.Vector3(0.82, 0.48, 0.2),
+                    new THREE.Vector3(-0.82, 0.48, -0.2),
+                    new THREE.Vector3(0, -0.78, 0.45)
+                ];
+
+                dirs.forEach((d) => {
+                    const atom = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), whiteMat);
+                    atom.position.copy(d);
+                    mol.add(atom);
+
+                    const bond = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, d.length(), 8), bondMat);
+                    bond.position.copy(d).multiplyScalar(0.5);
+                    bond.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+                    mol.add(bond);
+                });
+
+                mol.userData = { baseY: s.y, phase: idx * 1.4 };
+                bgGroup.add(mol);
+                molecules.push(mol);
+            });
+        }
+
+        function createBackground3DBubbles() {
+            const bubbleMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.35,
+                roughness: 0.05,
+                metalness: 0.05
+            });
+
+            for (let i = 0; i < 28; i++) {
+                const r = 0.16 + Math.random() * 0.32;
+                const b = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 18), bubbleMat);
+                b.position.set(
+                    (Math.random() - 0.5) * 18,
+                    (Math.random() - 0.5) * 11,
+                    -5 + Math.random() * 6
+                );
+                b.userData = {
+                    speed: 0.45 + Math.random() * 0.75,
+                    phase: Math.random() * Math.PI * 2
+                };
+                bgGroup.add(b);
+                bgBubbles3D.push(b);
+            }
+        }
+
+        function createColorfulFlasks() {
+            const configs = [
+                { x: -6.8, y: -0.2, z: -1.0, color: 0x06b6d4, tilt: 0.18 },
+                { x: 6.8, y: 0.1, z: -1.2, color: 0x34d399, tilt: -0.18 }
+            ];
+
+            configs.forEach((c, i) => {
+                const flask = new THREE.Group();
+                flask.position.set(c.x, c.y, c.z);
+                flask.rotation.z = c.tilt;
+
+                // Мөлдір шыны колба конусы
+                const glassMat = new THREE.MeshPhysicalMaterial({
+                    color: 0xffffff,
+                    transparent: true,
+                    opacity: 0.45,
+                    roughness: 0.08
+                });
+                const coneGlass = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.35, 24), glassMat);
+                flask.add(coneGlass);
+
+                // Ішіндегі түрлі-түсті ерітінді
+                const liquid = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.65, 0.78, 24),
+                    new THREE.MeshStandardMaterial({ color: c.color, roughness: 0.25, transparent: true, opacity: 0.85 })
+                );
+                liquid.position.y = -0.26;
+                flask.add(liquid);
+
+                // Мойны және ернеуі
+                const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.75, 16), glassMat);
+                neck.position.y = 0.82;
+                flask.add(neck);
+
+                const rim = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.24, 0.04, 10, 24),
+                    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 })
+                );
+                rim.rotation.x = Math.PI / 2;
+                rim.position.y = 1.18;
+                flask.add(rim);
+
+                flask.userData = { baseY: c.y, phase: i * 2.2 };
+                bgGroup.add(flask);
+                flasks.push(flask);
+            });
+        }
+
+        function setupDragControls(el) {
+            el.addEventListener("mousedown", (e) => { isDragging = true; prevX = e.clientX; });
+            window.addEventListener("mousemove", (e) => {
+                if (!isDragging) return;
+                cameraOrbitAngle -= (e.clientX - prevX) * 0.004;
+                prevX = e.clientX;
+            });
+            window.addEventListener("mouseup", () => { isDragging = false; });
+
+            el.addEventListener("touchstart", (e) => {
+                if (e.touches.length === 1) { isDragging = true; prevX = e.touches[0].clientX; }
+            }, { passive: true });
+            window.addEventListener("touchmove", (e) => {
+                if (isDragging && e.touches.length === 1) {
+                    cameraOrbitAngle -= (e.touches[0].clientX - prevX) * 0.004;
+                    prevX = e.touches[0].clientX;
+                }
+            }, { passive: true });
+            window.addEventListener("touchend", () => { isDragging = false; });
+        }
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const t = clock.getElapsedTime();
+
+            // Фон жеңіл тербеліп тұрады
+            bgGroup.rotation.y = Math.sin(t * 0.25 + cameraOrbitAngle) * 0.14;
+
+            // Молекулалар айналуы
+            molecules.forEach((m) => {
+                m.rotation.y += 0.45 * dt;
+                m.rotation.x += 0.22 * dt;
+                m.position.y = m.userData.baseY + Math.sin(t * 1.4 + m.userData.phase) * 0.28;
+            });
+
+            // 3D Көпіршіктер жоғары баяу көтеріледі
+            bgBubbles3D.forEach((b) => {
+                b.position.y += b.userData.speed * dt;
+                b.position.x += Math.sin(t * 1.5 + b.userData.phase) * 0.005;
+                if (b.position.y > 6.5) {
+                    b.position.y = -6.2;
+                    b.position.x = (Math.random() - 0.5) * 18;
+                }
+            });
+
+            // Колбалардың жұмсақ қалқуы
+            flasks.forEach((f) => {
+                f.position.y = f.userData.baseY + Math.sin(t * 1.6 + f.userData.phase) * 0.25;
+                f.rotation.y += 0.35 * dt;
+            });
+
+            update2DFx();
+            renderer.render(scene, camera);
+        }
+
+        /* =========================================================================
+           5. ОЙЫН БАРЫСЫ: КІРІСПЕ, БЛИЦ-ТЕСТ, ТАЙМЕР, КӨПІРШІКТЕР, ФИНАЛ
+           ========================================================================= */
+        function hideAllMainScreens() {
+            ["intro-screen", "quiz-screen", "feedback-screen", "midpoint-screen", "final-screen"]
+                .forEach((id) => document.getElementById(id).classList.add("hidden-el"));
+        }
+
+        function playOpeningSequence() {
+            hideAllMainScreens();
+            document.getElementById("intro-screen").classList.remove("hidden-el");
+            spawnBubbles(25);
+        }
+
+        async function startMission() {
+            await initAudio();
+            playRobotBeep();
+            spawnBubbles(30);
+
+            state.currentIndex = 0;
+            state.score = 0;
+            state.wrongCount = 0;
+            state.results = [];
+            state.lastCorrectPos = -1;
+
+            document.getElementById("game-hud").classList.remove("hidden-el");
+            loadQuestion(0);
+        }
+
+        function updateHUD() {
+            document.getElementById("hud-q-counter").textContent = `СҰРАҚ: ${state.currentIndex + 1} / 10`;
+            document.getElementById("hud-score").textContent = state.score;
+
+            const bar = document.getElementById("energy-codes-bar");
+            bar.innerHTML = "";
+            for (let i = 0; i < 10; i++) {
+                const cell = document.createElement("div");
+                const res = state.results[i];
+                if (res && res.correct) {
+                    cell.className = "w-3.5 h-2.5 sm:w-5 sm:h-3 rounded-sm bg-emerald-500 shadow-sm";
+                } else if (res && !res.correct) {
+                    cell.className = "w-3.5 h-2.5 sm:w-5 sm:h-3 rounded-sm bg-red-500";
+                } else if (i === state.currentIndex) {
+                    cell.className = "w-3.5 h-2.5 sm:w-5 sm:h-3 rounded-sm bg-amber-400 animate-pulse";
+                } else {
+                    cell.className = "w-3.5 h-2.5 sm:w-5 sm:h-3 rounded-sm bg-slate-300";
+                }
+                bar.appendChild(cell);
+            }
+        }
+
+        /**
+         * Жауаптарды кездейсоқ араластыру (дұрыс жауап үнемі бір орында тұрмауы үшін)
+         */
+        function getShuffledOptions(rawOptions) {
+            let arr = rawOptions.map((o) => ({ ...o }));
+            for (let attempt = 0; attempt < 6; attempt++) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                const correctPos = arr.findIndex((o) => o.isCorrect);
+                if (correctPos !== state.lastCorrectPos) {
+                    state.lastCorrectPos = correctPos;
+                    break;
+                }
+            }
+            return arr;
+        }
+
+        function loadQuestion(index) {
+            state.currentIndex = index;
+            state.locked = false;
+            clearInterval(state.timerInterval);
+
+            hideAllMainScreens();
+            document.getElementById("quiz-screen").classList.remove("hidden-el");
+            updateHUD();
+
+            const qData = QUIZ_DATA[index];
+            const shuffled = getShuffledOptions(qData.options);
+
+            const qPanel = document.getElementById("question-panel");
+            qPanel.classList.remove("pop-in");
+            void qPanel.offsetWidth;
+            qPanel.classList.add("pop-in");
+
+            const codeNum = String(index + 1).padStart(2, "0");
+            document.getElementById("question-tag").textContent = `${index + 1}-СҰРАҚ • ТАЗАЛЫҚ КОДЫ #${codeNum}`;
+            document.getElementById("question-text").textContent = qData.question;
+
+            const container = document.getElementById("options-container");
+            container.innerHTML = "";
+
+            shuffled.forEach((opt, idx) => {
+                const btn = document.createElement("button");
+                btn.className = "quiz-option-btn pop-in px-5 py-4 sm:px-7 sm:py-5 flex items-center gap-4 text-left w-full";
+                btn.style.animationDelay = `${idx * 0.06}s`;
+                btn.dataset.correct = opt.isCorrect ? "1" : "0";
+                btn.dataset.text = `${KZ_LETTERS[idx]}) ${opt.text}`;
+                btn.innerHTML = `
+                    <span class="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-sky-100 border-2 border-sky-400 flex items-center justify-center font-cyber text-xl sm:text-2xl font-black text-sky-700">
+                        ${KZ_LETTERS[idx]}
+                    </span>
+                    <span class="text-lg sm:text-2xl md:text-3xl font-extrabold text-slate-900 leading-snug">
+                        ${opt.text}
+                    </span>
+                `;
+                btn.onclick = () => handleAnswer(opt.isCorrect, btn, shuffled);
+                container.appendChild(btn);
+            });
+
+            startQuestionTimer(shuffled);
+        }
+
+        function startQuestionTimer(shuffledOptions) {
+            state.timeLeft = 15;
+            updateTimerUI();
+
+            state.timerInterval = setInterval(() => {
+                state.timeLeft -= 1;
+                updateTimerUI();
+
+                if (state.timeLeft <= 5 && state.timeLeft > 0) {
+                    playTimerTick();
+                }
+
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timerInterval);
+                    if (!state.locked) {
+                        handleAnswer(false, null, shuffledOptions, true);
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const tText = document.getElementById("hud-timer-text");
+            const tBar = document.getElementById("hud-timer-bar");
+            tText.textContent = state.timeLeft;
+            const pct = Math.max(0, (state.timeLeft / 15) * 100);
+            tBar.style.width = pct + "%";
+
+            if (state.timeLeft <= 5) {
+                tText.className = "font-cyber text-xl sm:text-3xl font-black text-red-600 tracking-wider animate-pulse";
+                tBar.className = "h-full bg-gradient-to-r from-red-500 to-orange-500 transition-all duration-100";
+            } else {
+                tText.className = "font-cyber text-xl sm:text-3xl font-black text-teal-700 tracking-wider";
+                tBar.className = "h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-100";
+            }
+        }
+
+        function handleAnswer(isCorrect, clickedBtn, shuffledOptions, isTimeout = false) {
+            if (state.locked) return;
+            state.locked = true;
+            clearInterval(state.timerInterval);
+
+            const allBtns = document.querySelectorAll("#options-container .quiz-option-btn");
+            let correctFullText = "";
+            allBtns.forEach((b) => {
+                b.disabled = true;
+                if (b.dataset.correct === "1") {
+                    correctFullText = b.dataset.text;
+                    b.classList.add("opt-correct");
+                } else if (b === clickedBtn) {
+                    b.classList.add("opt-wrong");
+                } else {
+                    b.classList.add("opt-dimmed");
+                }
+            });
+
+            const qData = QUIZ_DATA[state.currentIndex];
+            state.results.push({ qNum: qData.id, correct: isCorrect });
+
+            if (isCorrect) {
+                state.score += 1;
+                playCorrectSound();
+                triggerCorrectFlash();
+                // Дұрыс жауапта көпіршіктер жоғары көтеріледі!
+                launchRisingBubblesCelebration(3);
+                updateHUD();
+
+                setTimeout(() => {
+                    showFeedbackOverlay(true, qData.id, qData.animCaption, correctFullText);
+                }, 650);
+            } else {
+                state.wrongCount += 1;
+                playWrongAlarm();
+                // Қате жауапта экран қызыл түске жанады!
+                triggerWrongFlash();
+                updateHUD();
+
+                setTimeout(() => {
+                    const msg = isTimeout
+                        ? `⏱️ УАҚЫТ БІТТІ! Дұрыс жауап: ${correctFullText}`
+                        : `Дұрыс жауап: ${correctFullText}`;
+                    showFeedbackOverlay(false, qData.id, msg, correctFullText, isTimeout);
+                }, 750);
+            }
+        }
+
+        function triggerCorrectFlash() {
+            const el = document.getElementById("correct-flash");
+            el.classList.remove("flash-cyan");
+            void el.offsetWidth;
+            el.classList.add("flash-cyan");
+        }
+
+        function triggerWrongFlash() {
+            const el = document.getElementById("wrong-flash");
+            el.classList.remove("flash-red");
+            void el.offsetWidth;
+            el.classList.add("flash-red");
+        }
+
+        function showFeedbackOverlay(isCorrect, qId, captionText, correctFullText, isTimeout = false) {
+            hideAllMainScreens();
+            const fbScreen = document.getElementById("feedback-screen");
+            fbScreen.classList.remove("hidden-el");
+
+            const badge = document.getElementById("feedback-status-badge");
+            const specialBox = document.getElementById("holo-special-visual");
+            const captionEl = document.getElementById("feedback-caption-text");
+
+            specialBox.classList.add("hidden-el");
+            specialBox.innerHTML = "";
+
+            if (isCorrect) {
+                badge.innerHTML = `
+                    <div class="inline-block bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 px-8 py-3 sm:px-12 sm:py-4 rounded-3xl border-4 border-white shadow-xl">
+                        <div class="font-cyber text-2xl sm:text-4xl font-black text-white tracking-wide">
+                            🫧 ДҰРЫС ЖАУАП! +1 ҰПАЙ 🫧
+                        </div>
+                    </div>
+                `;
+                captionEl.className = "text-lg sm:text-2xl font-extrabold text-teal-800";
+                captionEl.textContent = captionText;
+
+                if (qId === 6) {
+                    specialBox.classList.remove("hidden-el");
+                    specialBox.innerHTML = `
+                        <div class="text-sm font-extrabold text-sky-700 uppercase mb-2">МАТАНЫ ТАЗАРТУ</div>
+                        <div class="relative mx-auto w-40 h-28 rounded-2xl bg-sky-50 border-4 border-sky-300 flex items-center justify-center">
+                            <span class="text-4xl">👕</span>
+                            <div id="anim-stain" class="stain-spot absolute w-14 h-14 rounded-full bg-amber-900/90 blur-[2px]"></div>
+                        </div>
+                    `;
+                    setTimeout(() => {
+                        const st = document.getElementById("anim-stain");
+                        if (st) st.classList.add("cleaned");
+                    }, 350);
+                } else if (qId === 7) {
+                    specialBox.classList.remove("hidden-el");
+                    specialBox.innerHTML = `
+                        <div class="text-sm font-extrabold text-teal-700 uppercase mb-2">ТОПТАРДЫ СҰРЫПТАУ</div>
+                        <div class="flex items-center justify-between gap-4 px-4 py-3 bg-sky-50 rounded-2xl border-2 border-sky-200">
+                            <div class="text-center">
+                                <div class="text-3xl">👕</div>
+                                <div class="text-xs text-slate-700 font-bold">Кір күтімі</div>
+                            </div>
+                            <div class="text-2xl sm:text-3xl font-black text-teal-600 animate-bounce">🧴 ➔➔➔</div>
+                            <div class="text-center bg-teal-100 px-3 py-1.5 rounded-xl border border-teal-400">
+                                <div class="text-3xl">🚿</div>
+                                <div class="text-xs text-teal-900 font-bold">Сантехника</div>
+                            </div>
+                        </div>
+                    `;
+                } else if (qId === 9) {
+                    specialBox.classList.remove("hidden-el");
+                    specialBox.innerHTML = `
+                        <div class="flex flex-col items-center gap-2 py-2">
+                            <div class="w-20 h-20 rounded-full bg-red-100 border-4 border-red-500 flex items-center justify-center text-5xl animate-pulse">
+                                ☣️
+                            </div>
+                            <div class="font-cyber text-xl sm:text-2xl font-black text-red-600 tracking-wider">
+                                ҚАУІПСІЗДІК ЕРЕЖЕСІ!
+                            </div>
+                            <div class="text-sm font-bold text-slate-700">Хлор мен қышқылды араластыруға ТЫЙЫМ САЛЫНАДЫ!</div>
+                        </div>
+                    `;
+                } else if (qId === 10) {
+                    specialBox.classList.remove("hidden-el");
+                    specialBox.innerHTML = `
+                        <div class="flex flex-col items-center gap-2 py-2">
+                            <div class="text-6xl animate-pulse">📖✨</div>
+                            <div class="font-cyber text-xl sm:text-2xl font-black text-amber-600">
+                                НҰСҚАУЛЫҚ КІТАБЫ АШЫЛДЫ!
+                            </div>
+                        </div>
+                    `;
+                }
+            } else {
+                // ҚАТЕ ЖАУАП
+                badge.innerHTML = `
+                    <div class="inline-block bg-gradient-to-r from-red-600 via-rose-500 to-red-600 px-8 py-3 sm:px-12 sm:py-4 rounded-3xl border-4 border-white shadow-xl">
+                        <div class="font-cyber text-2xl sm:text-4xl font-black text-white tracking-wide">
+                            ❌ ${isTimeout ? "УАҚЫТ БІТТІ!" : "ҚАТЕ! ҚАЙТА ОЙЛАН!"}
+                        </div>
+                    </div>
+                `;
+                captionEl.className = "text-lg sm:text-2xl font-extrabold text-red-700";
+                captionEl.textContent = captionText;
+            }
+
+            const waitMs = isCorrect ? 2500 : 2400;
+            setTimeout(() => {
+                if (state.currentIndex === 4) {
+                    triggerMidpointEvent();
+                } else if (state.currentIndex + 1 < QUIZ_DATA.length) {
+                    loadQuestion(state.currentIndex + 1);
+                } else {
+                    triggerGrandFinale();
+                }
+            }, waitMs);
+        }
+
+        function triggerMidpointEvent() {
+            hideAllMainScreens();
+            playMidpointWaveSound();
+            launchRisingBubblesCelebration(3);
+            spawnGoldSparks(50);
+            document.getElementById("midpoint-screen").classList.remove("hidden-el");
+
+            setTimeout(() => {
+                loadQuestion(5);
+            }, 3400);
+        }
+
+        function triggerGrandFinale() {
+            hideAllMainScreens();
+            document.getElementById("game-hud").classList.add("hidden-el");
+            playFinaleSound();
+            launchRisingBubblesCelebration(5);
+            spawnGoldSparks(90);
+
+            let rank = "ЖАТТЫҒУДЫ ЖАЛҒАСТЫР";
+            if (state.score >= 9) rank = "ЗЕРТХАНА МАМАНЫ";
+            else if (state.score >= 7) rank = "ҚАУІПСІЗДІК САРАПШЫСЫ";
+            else if (state.score >= 5) rank = "ЖАС ЗЕРТТЕУШІ";
+
+            document.getElementById("final-rank-title").textContent = rank;
+            document.getElementById("stat-correct").textContent = state.score;
+            document.getElementById("stat-wrong").textContent = state.wrongCount;
+            document.getElementById("stat-score").textContent = `${state.score} / 10`;
+            document.getElementById("stat-codes").textContent = `${state.score} / 10`;
+
+            const grid = document.getElementById("final-10-grid");
+            grid.innerHTML = "";
+            state.results.forEach((r) => {
+                const item = document.createElement("div");
+                item.className = r.correct
+                    ? "bg-emerald-100 border-2 border-emerald-500 rounded-xl py-1.5 px-1 flex flex-col items-center"
+                    : "bg-red-100 border-2 border-red-400 rounded-xl py-1.5 px-1 flex flex-col items-center";
+                item.innerHTML = `
+                    <span class="text-[11px] font-extrabold text-slate-700">#${r.qNum}</span>
+                    <span class="text-lg sm:text-xl">${r.correct ? "🫧" : "❌"}</span>
+                `;
+                grid.appendChild(item);
+            });
+
+            document.getElementById("final-screen").classList.remove("hidden-el");
+        }
+
+        function restartGame() {
+            clearInterval(state.timerInterval);
+            clearInterval(bubbleWaveTimer);
+            document.getElementById("game-hud").classList.add("hidden-el");
+            playOpeningSequence();
+        }
+
+        /* =========================================================================
+           6. ӨЛШЕМДІ БЕЙІМДЕУ ЖӘНЕ ІСКЕ ҚОСУ
+           ========================================================================= */
+        window.addEventListener("resize", () => {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            resizeFx();
+        });
+
+        window.onload = function () {
+            resizeFx();
+            init3DScienceBg();
+            animate3D();
+            playOpeningSequence();
+        };
+    </script>
+</body>
+</html>
