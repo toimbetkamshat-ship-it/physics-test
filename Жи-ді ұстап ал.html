@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ЖИ-ді ұстап ал! Фейк пен шындық</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 50%, #dbeafe 100%);
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Montserrat', sans-serif;
+    }
+
+    /* Зертханалық тор фон */
+    .lab-grid-bg {
+      background-image: 
+        radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.16) 0%, transparent 40%),
+        radial-gradient(circle at 88% 82%, rgba(168, 85, 247, 0.16) 0%, transparent 40%),
+        linear-gradient(to right, rgba(14, 165, 233, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(14, 165, 233, 0.06) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    /* Бөлімдердің ауысу анимациясы */
+    .section-view {
+      display: none;
+      opacity: 0;
+      transform: translateY(18px) scale(0.985);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section-view.active {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Қалқымалы анимациялар */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(3deg); }
+    }
+    .animate-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+
+    @keyframes scanGlass {
+      0%, 100% { transform: translate(0, 0) rotate(-6deg); }
+      50% { transform: translate(8px, -6px) rotate(6deg); }
+    }
+    .animate-scan {
+      animation: scanGlass 3.2s ease-in-out infinite;
+    }
+
+    /* Жүгіретін лазерлік сканер сызығы */
+    @keyframes scanBeam {
+      0% { top: 0%; opacity: 0; }
+      15% { opacity: 0.7; }
+      85% { opacity: 0.7; }
+      100% { top: 100%; opacity: 0; }
+    }
+    .scanner-line {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #a855f7, transparent);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      animation: scanBeam 3.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    /* Робот көзінің жыпылықтауы */
+    @keyframes eyeBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
+    }
+    .robot-eye {
+      transform-origin: center;
+      animation: eyeBlink 4s infinite;
+    }
+
+    /* Атом орбитасы мен глобус айналуы */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-slow {
+      transform-origin: center;
+      animation: spinSlow 10s linear infinite;
+    }
+
+    /* Колбадағы көпіршіктер */
+    @keyframes bubbleUp {
+      0% { transform: translateY(0) scale(0.7); opacity: 0; }
+      30% { opacity: 0.9; }
+      100% { transform: translateY(-28px) scale(1.2); opacity: 0; }
+    }
+    .bubble-1 { animation: bubbleUp 2.2s infinite ease-in; }
+    .bubble-2 { animation: bubbleUp 2.6s infinite ease-in 0.8s; }
+    .bubble-3 { animation: bubbleUp 2.0s infinite ease-in 1.4s; }
+
+    /* Жауап карточкаларының ашылу анимациясы */
+    .answer-item {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transform: translateY(14px);
+      margin-bottom: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      border-width: 0;
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .answer-item.revealed {
+      max-height: 150px;
+      opacity: 1;
+      transform: translateY(0);
+      margin-bottom: 0.75rem;
+      padding-top: 0.85rem;
+      padding-bottom: 0.85rem;
+      border-width: 2px;
+    }
+
+    /* Батырма әсерлері */
+    .btn-interactive {
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-interactive:hover {
+      transform: translateY(-3px) scale(1.02);
+    }
+    .btn-interactive:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    /* Конфетти анимациясы */
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(650px) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: absolute;
+      top: -15px;
+      width: 10px;
+      height: 16px;
+      border-radius: 3px;
+      animation: confettiFall linear infinite;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full flex items-center justify-center p-2 sm:p-4 lg:p-6">
+
+  <!-- 16:9 НЕГІЗГІ ИНТЕРАКТИВТІ ТАҚТА КОНТЕЙНЕРІ -->
+  <main class="relative w-full max-w-[1440px] aspect-video min-h-[650px] bg-white/95 backdrop-blur-xl rounded-[32px] shadow-[0_25px_70px_rgba(30,58,138,0.16)] border-2 border-white lab-grid-bg overflow-hidden flex flex-col justify-between">
+
+    <!-- ЖОҒАРҒЫ ЗЕРТХАНАЛЫҚ ПАНЕЛЬ -->
+    <header class="w-full px-6 sm:px-10 py-3.5 bg-white/80 backdrop-blur-md border-b border-sky-100 flex items-center justify-between z-20">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-purple-600 flex items-center justify-center text-white shadow-md">
+          <i class="fa-solid fa-robot text-lg"></i>
+        </div>
+        <div>
+          <span class="font-display font-extrabold text-sm sm:text-base tracking-wide text-slate-800 block leading-none">ЖИ-ДІ ҰСТАП АЛ!</span>
+          <span class="text-xs font-semibold text-sky-600">Фейк пен шындық • Ғылыми зертхана</span>
+        </div>
+      </div>
+
+      <!-- Бөлім индикаторы (Мұғалімге арналған жылдам навигация) -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 bg-sky-50/90 p-1.5 rounded-2xl border border-sky-200/70">
+        <button onclick="goToSection(1)" id="nav-1" class="nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-sky-500 to-purple-600 text-white shadow-sm cursor-pointer">
+          1. Басты бет
+        </button>
+        <button onclick="goToSection(2)" id="nav-2" class="nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-white cursor-pointer">
+          2. «БиоЛидер»
+        </button>
+        <button onclick="goToSection(3)" id="nav-3" class="nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-white cursor-pointer">
+          3. «ХимТұлпар»
+        </button>
+        <button onclick="goToSection(4)" id="nav-4" class="nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-white cursor-pointer">
+          4. «География»
+        </button>
+        <button onclick="goToSection(5)" id="nav-5" class="nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-white cursor-pointer">
+          5. Қорытынды
+        </button>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- 1-БӨЛІМ: ОЙЫННЫҢ БАСТЫ БЕТІ                                           -->
+    <!-- ===================================================================== -->
+    <section id="section-1" class="section-view active flex-1 flex-col items-center justify-center px-6 sm:px-14 py-6 text-center relative">
+      
+      <!-- Жан-жақтағы қалқымалы ғылыми-детектив иконкалар -->
+      <div class="hidden lg:flex absolute top-10 left-12 w-16 h-16 rounded-2xl bg-sky-100/80 text-sky-600 items-center justify-center shadow-sm animate-float">
+        <i class="fa-solid fa-microscope text-3xl"></i>
+      </div>
+      <div class="hidden lg:flex absolute bottom-10 left-16 w-14 h-14 rounded-2xl bg-purple-100/80 text-purple-600 items-center justify-center shadow-sm animate-scan">
+        <i class="fa-solid fa-magnifying-glass text-2xl"></i>
+      </div>
+      <div class="hidden lg:flex absolute top-10 right-12 w-16 h-16 rounded-2xl bg-purple-100/80 text-purple-600 items-center justify-center shadow-sm animate-float" style="animation-delay: 1s;">
+        <i class="fa-solid fa-atom text-3xl animate-spin-slow"></i>
+      </div>
+      <div class="hidden lg:flex absolute bottom-10 right-16 w-14 h-14 rounded-2xl bg-sky-100/80 text-sky-600 items-center justify-center shadow-sm animate-float" style="animation-delay: 1.5s;">
+        <i class="fa-solid fa-user-secret text-2xl"></i>
+      </div>
+
+      <!-- Анимациялық AI-Детектив және Үлкейткіш Әйнек иллюстрациясы -->
+      <div class="flex items-center justify-center gap-4 mb-3">
+        <svg class="w-16 h-16 sm:w-20 sm:h-20 animate-float" viewBox="0 0 100 100" fill="none">
+          <line x1="50" y1="8" x2="50" y2="22" stroke="#0284C7" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="50" cy="8" r="5" fill="#9333EA"/>
+          <rect x="22" y="22" width="56" height="44" rx="14" fill="#E0F2FE" stroke="#0284C7" stroke-width="4"/>
+          <rect x="30" y="32" width="40" height="22" rx="8" fill="#0F172A"/>
+          <circle class="robot-eye" cx="41" cy="43" r="4.5" fill="#38BDF8"/>
+          <circle class="robot-eye" cx="59" cy="43" r="4.5" fill="#C084FC"/>
+          <path d="M16 40H22M78 40H84" stroke="#7E22CE" stroke-width="4" stroke-linecap="round"/>
+          <rect x="34" y="72" width="32" height="16" rx="8" fill="#F3E8FF" stroke="#9333EA" stroke-width="3.5"/>
+          <circle cx="50" cy="80" r="3" fill="#0284C7"/>
+        </svg>
+
+        <div class="inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-gradient-to-r from-sky-100 to-purple-100 border border-sky-200 text-purple-800 font-bold text-sm sm:text-base shadow-sm">
+          <i class="fa-solid fa-magnifying-glass-chart text-sky-600 animate-scan"></i>
+          <span>Фейк пен шындық • 3 топтық сайыс</span>
+        </div>
+
+        <svg class="w-16 h-16 sm:w-20 sm:h-20 animate-scan" viewBox="0 0 100 100" fill="none">
+          <circle cx="44" cy="44" r="24" fill="#F5F3FF" stroke="#7C3AED" stroke-width="5"/>
+          <circle cx="44" cy="44" r="14" stroke="#38BDF8" stroke-width="2" stroke-dasharray="4 3" class="animate-spin-slow"/>
+          <path d="M35 44L41 50L53 38" stroke="#10B981" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="62" y1="62" x2="84" y2="84" stroke="#0284C7" stroke-width="8" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <!-- Үлкен тақырып -->
+      <h1 class="font-display text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-sky-600 via-indigo-600 to-purple-600 mb-2 drop-shadow-sm">
+        ЖИ-ДІ ҰСТАП АЛ!
+      </h1>
+
+      <!-- Тақырыпша -->
+      <p class="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-700 mb-7 max-w-3xl">
+        Жалған ақпаратты анықтауға дайынсың ба?
+      </p>
+
+      <!-- Үш топ карточкасы -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 w-full max-w-5xl mb-8">
+        <!-- 1-топ: БиоЛидер -->
+        <div class="bg-gradient-to-br from-sky-50 to-white border-2 border-sky-200 rounded-3xl p-5 flex items-center gap-4 shadow-lg shadow-sky-500/5 text-left">
+          <div class="w-14 h-14 rounded-2xl bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-md">
+            <i class="fa-solid fa-dna text-2xl"></i>
+          </div>
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 text-xs font-extrabold uppercase tracking-wider mb-1">1-топ</span>
+            <h3 class="font-display text-xl sm:text-2xl font-black text-slate-800">«БиоЛидер»</h3>
+            <p class="text-xs sm:text-sm font-medium text-slate-500">Биологиялық детективтер</p>
+          </div>
+        </div>
+
+        <!-- 2-топ: ХимТұлпар -->
+        <div class="bg-gradient-to-br from-purple-50 to-white border-2 border-purple-200 rounded-3xl p-5 flex items-center gap-4 shadow-lg shadow-purple-500/5 text-left">
+          <div class="w-14 h-14 rounded-2xl bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-md">
+            <i class="fa-solid fa-flask-vial text-2xl"></i>
+          </div>
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 text-xs font-extrabold uppercase tracking-wider mb-1">2-топ</span>
+            <h3 class="font-display text-xl sm:text-2xl font-black text-slate-800">«ХимТұлпар»</h3>
+            <p class="text-xs sm:text-sm font-medium text-slate-500">Химиялық детективтер</p>
+          </div>
+        </div>
+
+        <!-- 3-топ: География -->
+        <div class="bg-gradient-to-br from-blue-50 to-white border-2 border-blue-200 rounded-3xl p-5 flex items-center gap-4 shadow-lg shadow-blue-500/5 text-left">
+          <div class="w-14 h-14 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-md">
+            <i class="fa-solid fa-earth-asia text-2xl"></i>
+          </div>
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-extrabold uppercase tracking-wider mb-1">3-топ</span>
+            <h3 class="font-display text-xl sm:text-2xl font-black text-slate-800">«География»</h3>
+            <p class="text-xs sm:text-sm font-medium text-slate-500">Географиялық детективтер</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Бастау батырмасы -->
+      <button onclick="goToSection(2)" class="btn-interactive inline-flex items-center gap-4 px-12 py-5 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-600 to-purple-600 text-white font-display text-xl sm:text-2xl font-black shadow-xl shadow-indigo-500/30 cursor-pointer">
+        <span>Бастау</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 2-БӨЛІМ: 1-ТОП — «БИОЛИДЕР»                                           -->
+    <!-- ===================================================================== -->
+    <section id="section-2" class="section-view flex-1 flex-col justify-between px-6 sm:px-12 py-5 overflow-y-auto relative">
+      
+      <!-- Тақырып жолағы -->
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-sky-500 text-white flex items-center justify-center shadow-md animate-float">
+            <i class="fa-solid fa-dna text-2xl"></i>
+          </div>
+          <div>
+            <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-sky-600">1-топ тапсырмасы • 3 ғылыми қатені тап</span>
+            <h2 class="font-display text-2xl sm:text-4xl font-black text-slate-800">1-топ — «БиоЛидер»</h2>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 bg-sky-50 border border-sky-200 px-4 py-2 rounded-2xl text-sky-700 font-bold text-sm sm:text-base shadow-sm">
+          <svg class="w-7 h-7 animate-spin-slow" viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="4" fill="#0284C7"/>
+            <ellipse cx="20" cy="20" rx="16" ry="6" stroke="#38BDF8" stroke-width="2" transform="rotate(30 20 20)"/>
+            <ellipse cx="20" cy="20" rx="16" ry="6" stroke="#9333EA" stroke-width="2" transform="rotate(-30 20 20)"/>
+          </svg>
+          <span>ЖИ мәтінін мұқият тексеріңіз!</span>
+        </div>
+      </div>
+
+      <!-- ТҰТАС МӘТІН КАРТОЧКАСЫ -->
+      <div class="bg-gradient-to-br from-sky-50/90 via-white to-indigo-50/60 border-2 border-sky-200 rounded-3xl p-6 sm:p-8 shadow-lg shadow-sky-900/5 mb-4 relative overflow-hidden">
+        <div class="scanner-line"></div>
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2 text-sky-600 font-bold text-sm">
+            <i class="fa-solid fa-robot animate-bounce"></i>
+            <span>ЖАСАНДЫ ИНТЕЛЛЕКТ ҰСЫНҒАН МӘТІН:</span>
+          </div>
+          <i class="fa-solid fa-magnifying-glass text-sky-400 text-xl animate-scan"></i>
+        </div>
+        <p class="text-xl sm:text-2xl lg:text-[27px] font-bold text-slate-800 leading-relaxed">
+          «Адам ағзасындағы ең үлкен без — бауыр, ол асқазан сөлін бөліп шығарады. Химиялық тұрғыдан таза судың pH көрсеткіші 10-ға тең, яғни сілтілік ортаны көрсетеді. Ал өсімдік жасушасында энергия өндіретін басты органоид — рибосома».
+        </p>
+      </div>
+
+      <!-- ДҰРЫС ЖАУАПТАР АЙМАҒЫ -->
+      <div id="bio-answers-box" class="w-full">
+        <div class="answer-item bg-emerald-50 border-emerald-400 rounded-2xl px-6 flex items-center gap-4 shadow-sm">
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-display font-black text-lg flex items-center justify-center shrink-0">1</span>
+          <p class="text-lg sm:text-xl font-bold text-emerald-900">Бауыр асқазан сөлін емес, өт бөледі.</p>
+          <i class="fa-solid fa-circle-check text-emerald-600 text-2xl ml-auto shrink-0"></i>
+        </div>
+
+        <div class="answer-item bg-emerald-50 border-emerald-400 rounded-2xl px-6 flex items-center gap-4 shadow-sm">
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-display font-black text-lg flex items-center justify-center shrink-0">2</span>
+          <p class="text-lg sm:text-xl font-bold text-emerald-900">Таза судың pH көрсеткіші 10 емес, 7-ге тең (бейтарап орта).</p>
+          <i class="fa-solid fa-circle-check text-emerald-600 text-2xl ml-auto shrink-0"></i>
+        </div>
+
+        <div class="answer-item bg-emerald-50 border-emerald-400 rounded-2xl px-6 flex items-center gap-4 shadow-sm">
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-display font-black text-lg flex items-center justify-center shrink-0">3</span>
+          <p class="text-lg sm:text-xl font-bold text-emerald-900">Энергия өндіретін органоид — митохондрия, рибосома ақуыз синтездейді.</p>
+          <i class="fa-solid fa-circle-check text-emerald-600 text-2xl ml-auto shrink-0"></i>
+        </div>
+      </div>
+
+      <!-- БАСҚАРУ БАТЫРМАЛАРЫ -->
+      <div class="flex flex-wrap items-center justify-between gap-4 pt-2 mt-auto">
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="revealAnswers('bio')" id="bio-reveal-btn" class="btn-interactive inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-display text-lg sm:text-xl font-black shadow-lg shadow-emerald-500/25 cursor-pointer">
+            <i class="fa-solid fa-eye"></i>
+            <span>ЖАУАПТАРДЫ КӨРСЕТУ</span>
+          </button>
+
+          <button onclick="hideAnswers('bio')" id="bio-hide-btn" class="hidden btn-interactive inline-flex items-center gap-2.5 px-6 py-4 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-display text-base sm:text-lg font-extrabold cursor-pointer">
+            <i class="fa-solid fa-eye-slash"></i>
+            <span>Қайта жасыру</span>
+          </button>
+        </div>
+
+        <button onclick="goToSection(3)" class="btn-interactive inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-sky-600 to-purple-600 text-white font-display text-lg sm:text-xl font-black shadow-lg shadow-purple-500/20 cursor-pointer ml-auto">
+          <span>Келесі топ</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 3-БӨЛІМ: 2-ТОП — «ХИМТҰЛПАР»                                          -->
+    <!-- ===================================================================== -->
+    <section id="section-3" class="section-view flex-1 flex-col justify-between px-6 sm:px-12 py-5 overflow-y-auto relative">
+      
+      <!-- Тақырып жолағы -->
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-purple-600 text-white flex items-center justify-center shadow-md animate-float">
+            <i class="fa-solid fa-flask-vial text-2xl"></i>
+          </div>
+          <div>
+            <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-purple-600">2-топ тапсырмасы • 3 ғылыми қатені тап</span>
+            <h2 class="font-display text-2xl sm:text-4xl font-black text-slate-800">2-топ — «ХимТұлпар»</h2>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 bg-purple-50 border border-purple-200 px-4 py-2 rounded-2xl text-purple-700 font-bold text-sm sm:text-base shadow-sm">
+          <svg class="w-8 h-8" viewBox="0 0 40 40" fill="none">
+            <path d="M16 6H24M18 6V14L10 30C9.3 31.5 10.4 33 12 33H28C29.6 33 30.7 31.5 30 30L22 14V6" stroke="#7E22CE" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M12.5 25H27.5L29.5 30.5H10.5L12.5 25Z" fill="#C084FC" opacity="0.6"/>
+            <circle class="bubble-1" cx="18" cy="27" r="2" fill="#9333EA"/>
+            <circle class="bubble-2" cx="22" cy="29" r="1.5" fill="#0284C7"/>
+            <circle class="bubble-3" cx="20" cy="26" r="1.8" fill="#7E22CE"/>
+          </svg>
+          <span>ЖИ мәтінін мұқият тексеріңіз!</span>
+        </div>
+      </div>
+
+      <!-- ТҰТАС МӘТІН КАРТОЧКАСЫ -->
+      <div class="bg-gradient-to-br from-purple-50/90 via-white to-sky-50/60 border-2 border-purple-200 rounded-3xl p-6 sm:p-8 shadow-lg shadow-purple-900/5 mb-4 relative overflow-hidden">
+        <div class="scanner-line"></div>
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2 text-purple-600 font-bold text-sm">
+            <i class="fa-solid fa-robot animate-bounce"></i>
+            <span>ЖАСАНДЫ ИНТЕЛЛЕКТ ҰСЫНҒАН МӘТІН:</span>
+          </div>
+          <i class="fa-solid fa-magnifying-glass text-purple-400 text-xl animate-scan"></i>
+        </div>
+        <p class="text-xl sm:text-2xl lg:text-[27px] font-bold text-slate-800 leading-relaxed">
+          «Оттегі — ауада ең көп таралған газ, оның үлесі 78%-ды құрайды. Адам қанындағы эритроциттер ағзаны вирустардан қорғанып, иммунитет қалыптастырады. Ал темірдің таттануы — физикалық құбылысқа жатады».
+        </p>
+      </div>
+
+      <!-- ДҰРЫС ЖАУАПТАР АЙМАҒЫ -->
+      <div id="chem-answers-box" class="w-full">
+        <div class="answer-item bg-emerald-50 border-emerald-400 rounded-2xl px-6 flex items-center gap-4 shadow-sm">
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-display font-black text-lg flex items-center justify-center shrink-0">1</span>
+          <p class="text-lg sm:text-xl font-bold text-emerald-900">Ауада ең көп таралған газ — азот (78%), оттегі — 21%.</p>
+          <i class="fa-solid fa-circle-check text-emerald-600 text-2xl ml-auto shrink-0"></i>
+        </div>
+
+        <div class="answer-item bg-emerald-50 border-emerald-400 rounded-2xl px-6 flex items-center gap-4 shadow-sm">
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-display font-black text-lg flex items-center justify-center shrink-0">2</span>
+          <p class="text-lg sm:text-xl font-bold text-emerald-900">Иммунитетке жауапты жасушалар — лейкоциттер, эритроциттер оттекті тасымалдайды.</p>
+          <i class="fa-solid fa-circle-check text-emerald-600 text-2xl ml-auto shrink-0"></i>
+        </div>
+
+        <div class="answer-item bg-emerald-50 border-emerald-400 rounded-2xl px-6 flex items-center gap-4 shadow-sm">
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-display font-black text-lg flex items-center justify-center shrink-0">3</span>
+          <p class="text-lg sm:text-xl font-bold text-emerald-900">Темірдің таттануы — физикалық емес, химиялық құбылыс (тотығу реакциясы).</p>
+          <i class="fa-solid fa-circle-check text-emerald-600 text-2xl ml-auto shrink-0"></i>
+        </div>
+      </div>
+
+      <!-- БАСҚАРУ БАТЫРМАЛАРЫ -->
+      <div class="flex flex-wrap items-center justify-between gap-4 pt-2 mt-auto">
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="revealAnswers('chem')" id="chem-reveal-btn" class="btn-interactive inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-display text-lg sm:text-xl font-black shadow-lg shadow-emerald-500/25 cursor-pointer">
+            <i class="fa-solid fa-eye"></i>
+            <span>ЖАУАПТАРДЫ КӨРСЕТУ</span>
+          </button>
+
+          <button onclick="hideAnswers('chem')" id="chem-hide-btn" class="hidden btn-interactive inline-flex items-center gap-2.5 px-6 py-4 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-display text-base sm:text-lg font-extrabold cursor-pointer">
+            <i class="fa-solid fa-eye-slash"></i>
+            <span>Қайта жасыру</span>
+          </button>
+        </div>
+
+        <button onclick="goToSection(4)" class="btn-interactive inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-sky-600 to-purple-600 text-white font-display text-lg sm:text-xl font-black shadow-lg shadow-purple-500/20 cursor-pointer ml-auto">
+          <span>Келесі топ</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 4-БӨЛІМ: 3-ТОП — «ГЕОГРАФИЯ»                                          -->
+    <!-- ===================================================================== -->
+    <section id="section-4" class="section-view flex-1 flex-col justify-between px-6 sm:px-12 py-5 overflow-y-auto relative">
+      
+      <!-- Тақырып жолағы -->
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-md animate-float">
+            <i class="fa-solid fa-earth-asia text-2xl"></i>
+          </div>
+          <div>
+            <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-blue-600">3-топ тапсырмасы • Ғылыми қателерді тап</span>
+            <h2 class="font-display text-2xl sm:text-4xl font-black text-slate-800">3-топ — «География»</h2>
+          </div>
+        </div>
+
+        <!-- Айналатын глобус анимациясы -->
+        <div class="flex items-center gap-3 bg-blue-50 border border-blue-200 px-4 py-2 rounded-2xl text-blue-700 font-bold text-sm sm:text-base shadow-sm">
+          <svg class="w-8 h-8 animate-spin-slow" viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="14" stroke="#2563EB" stroke-width="2.5"/>
+            <ellipse cx="20" cy="20" rx="7" ry="14" stroke="#0EA5E9" stroke-width="2"/>
+            <line x1="6" y1="20" x2="34" y2="20" stroke="#2563EB" stroke-width="2"/>
+          </svg>
+          <span>ЖИ мәтінін мұқият тексеріңіз!</span>
+        </div>
+      </div>
+
+      <!-- ТҰТАС МӘТІН КАРТОЧКАСЫ -->
+      <div class="bg-gradient-to-br from-blue-50/90 via-white to-sky-50/60 border-2 border-blue-200 rounded-3xl p-6 sm:p-8 shadow-lg shadow-blue-900/5 mb-4 relative overflow-hidden">
+        <div class="scanner-line"></div>
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2 text-blue-600 font-bold text-sm">
+            <i class="fa-solid fa-robot animate-bounce"></i>
+            <span>ЖАСАНДЫ ИНТЕЛЛЕКТ ҰСЫНҒАН МӘТІН:</span>
+          </div>
+          <i class="fa-solid fa-magnifying-glass text-blue-400 text-xl animate-scan"></i>
+        </div>
+        <p class="text-xl sm:text-2xl lg:text-[27px] font-bold text-slate-800 leading-relaxed">
+          «Қазақстан аумағының басым бөлігі жазықтардан тұрады. Ең ұзын өзені — Ертіс. Каспий теңізі — мұхиттың бір бөлігі. Ал Алматы қаласы Қазақстанның астанасы болып табылады».
+        </p>
+      </div>
+
+      <!-- ДҰРЫС ЖАУАПТАР АЙМАҒЫ -->
+      <div id="geo-answers-box" class="w-full">
+        <div class="answer-item bg-emerald-50 border-emerald-400 rounded-2xl px-6 flex items-center gap-4 shadow-sm">
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-display font-black text-lg flex items-center justify-center shrink-0">1</span>
+          <p class="text-lg sm:text-xl font-bold text-emerald-900">Каспий теңізі — мұхиттың бір бөлігі емес, дүниежүзіндегі ең үлкен тұйық көл (ағынсыз көл).</p>
+          <i class="fa-solid fa-circle-check text-emerald-600 text-2xl ml-auto shrink-0"></i>
+        </div>
+
+        <div class="answer-item bg-emerald-50 border-emerald-400 rounded-2xl px-6 flex items-center gap-4 shadow-sm">
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-display font-black text-lg flex items-center justify-center shrink-0">2</span>
+          <p class="text-lg sm:text-xl font-bold text-emerald-900">Қазақстанның астанасы Алматы емес — Астана қаласы.</p>
+          <i class="fa-solid fa-circle-check text-emerald-600 text-2xl ml-auto shrink-0"></i>
+        </div>
+      </div>
+
+      <!-- БАСҚАРУ БАТЫРМАЛАРЫ -->
+      <div class="flex flex-wrap items-center justify-between gap-4 pt-2 mt-auto">
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="revealAnswers('geo')" id="geo-reveal-btn" class="btn-interactive inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-display text-lg sm:text-xl font-black shadow-lg shadow-emerald-500/25 cursor-pointer">
+            <i class="fa-solid fa-eye"></i>
+            <span>ЖАУАПТАРДЫ КӨРСЕТУ</span>
+          </button>
+
+          <button onclick="hideAnswers('geo')" id="geo-hide-btn" class="hidden btn-interactive inline-flex items-center gap-2.5 px-6 py-4 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-display text-base sm:text-lg font-extrabold cursor-pointer">
+            <i class="fa-solid fa-eye-slash"></i>
+            <span>Қайта жасыру</span>
+          </button>
+        </div>
+
+        <button onclick="goToSection(5)" class="btn-interactive inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-sky-600 to-purple-600 text-white font-display text-lg sm:text-xl font-black shadow-lg shadow-purple-500/20 cursor-pointer ml-auto">
+          <span>Қорытынды</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 5-БӨЛІМ: ҚОРЫТЫНДЫ                                                    -->
+    <!-- ===================================================================== -->
+    <section id="section-5" class="section-view flex-1 flex-col items-center justify-center px-6 sm:px-14 py-8 text-center relative overflow-hidden">
+      
+      <!-- Жеңіс конфетти контейнері -->
+      <div id="confetti-container" class="absolute inset-0 pointer-events-none"></div>
+
+      <!-- Ғылыми-детектив медаль белгісі -->
+      <div class="relative mb-6 z-10">
+        <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gradient-to-tr from-sky-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-2xl shadow-purple-500/30 animate-float">
+          <i class="fa-solid fa-award text-5xl sm:text-6xl"></i>
+        </div>
+        <div class="absolute -bottom-2 -right-2 w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-lg border-4 border-white">
+          <i class="fa-solid fa-check text-xl"></i>
+        </div>
+      </div>
+
+      <!-- Мотивациялық қорытынды жазу -->
+      <div class="max-w-4xl bg-gradient-to-r from-sky-50 via-white to-purple-50 border-2 border-indigo-200/80 rounded-[32px] p-8 sm:p-12 shadow-xl shadow-indigo-900/5 mb-8 z-10">
+        <p class="font-display text-2xl sm:text-4xl lg:text-5xl font-black text-slate-800 leading-snug">
+          «Нағыз зерттеуші ақпаратқа бірден сенбейді, <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-600 to-purple-600">оны тексереді!</span>»
+        </p>
+      </div>
+
+      <!-- Басынан бастау батырмасы -->
+      <button onclick="resetAllAndStart()" class="btn-interactive inline-flex items-center gap-3 px-9 py-4 rounded-2xl bg-gradient-to-r from-sky-500 to-purple-600 text-white font-display text-lg sm:text-xl font-black shadow-lg shadow-indigo-500/25 cursor-pointer z-10">
+        <i class="fa-solid fa-rotate-right"></i>
+        <span>Басты бетке оралу</span>
+      </button>
+    </section>
+
+  </main>
+
+  <script>
+    // Бөлімдер арасында ауысу функциясы
+    function goToSection(sectionNumber) {
+      const allSections = document.querySelectorAll('.section-view');
+      allSections.forEach(sec => sec.classList.remove('active'));
+
+      const target = document.getElementById(`section-${sectionNumber}`);
+      if (target) {
+        target.classList.add('active');
+      }
+
+      if (sectionNumber === 5) {
+        launchConfetti();
+      }
+
+      // Жоғарғы навигация белсенділігін жаңарту
+      const navPills = document.querySelectorAll('.nav-pill');
+      navPills.forEach((pill, index) => {
+        if (index + 1 === sectionNumber) {
+          pill.className = 'nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-sky-500 to-purple-600 text-white shadow-sm cursor-pointer';
+        } else {
+          pill.className = 'nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-white cursor-pointer';
+        }
+      });
+    }
+
+    // Таймерлерді сақтау (қайта басқанда қабаттаспау үшін)
+    const revealTimers = { bio: [], chem: [], geo: [] };
+
+    // Дұрыс жауаптарды біртіндеп ашу
+    function revealAnswers(team) {
+      revealTimers[team].forEach(id => clearTimeout(id));
+      revealTimers[team] = [];
+
+      const container = document.getElementById(`${team}-answers-box`);
+      const items = container.querySelectorAll('.answer-item');
+      const revealBtn = document.getElementById(`${team}-reveal-btn`);
+      const hideBtn = document.getElementById(`${team}-hide-btn`);
+
+      items.forEach((item, index) => {
+        const timerId = setTimeout(() => {
+          item.classList.add('revealed');
+        }, index * 450);
+        revealTimers[team].push(timerId);
+      });
+
+      revealBtn.classList.add('opacity-70');
+      hideBtn.classList.remove('hidden');
+    }
+
+    // Дұрыс жауаптарды қайта жасыру
+    function hideAnswers(team) {
+      revealTimers[team].forEach(id => clearTimeout(id));
+      revealTimers[team] = [];
+
+      const container = document.getElementById(`${team}-answers-box`);
+      const items = container.querySelectorAll('.answer-item');
+      const revealBtn = document.getElementById(`${team}-reveal-btn`);
+      const hideBtn = document.getElementById(`${team}-hide-btn`);
+
+      items.forEach(item => {
+        item.classList.remove('revealed');
+      });
+
+      revealBtn.classList.remove('opacity-70');
+      hideBtn.classList.add('hidden');
+    }
+
+    // Қорытынды беттегі мерекелік конфетти
+    function launchConfetti() {
+      const container = document.getElementById('confetti-container');
+      container.innerHTML = '';
+      const colors = ['#0ea5e9', '#9333ea', '#10b981', '#f59e0b', '#6366f1'];
+
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + '%';
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDuration = (2.8 + Math.random() * 2.5) + 's';
+        piece.style.animationDelay = (Math.random() * 1.8) + 's';
+        container.appendChild(piece);
+      }
+    }
+
+    // Ойынды басынан бастау
+    function resetAllAndStart() {
+      hideAnswers('bio');
+      hideAnswers('chem');
+      hideAnswers('geo');
+      goToSection(1);
+    }
+  </script>
+</body>
+</html>
