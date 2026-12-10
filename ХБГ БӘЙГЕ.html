@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>БӘЙГЕ: КӨРКЕМ СӨЗДЕГІ ҚҰПИЯ — Интерактивті ғылыми сайыс</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js дыбыстық эффектілер үшін -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Montserrat & Comfortaa & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=JetBrains+Mono:wght@500;700&family=Montserrat:ital,wght@0,400;0,600;0,700;0,800;0,900;1,500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-deep: #070919;
+            --bg-indigo: #111536;
+            --accent-purple: #7c3aed;
+            --accent-cyan: #06b6d4;
+            --accent-gold: #fbbf24;
+            --accent-gold-glow: rgba(251, 191, 36, 0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Montserrat', sans-serif;
+            background: radial-gradient(circle at 50% 30%, #1a1b4b 0%, #0b0d26 55%, #050614 100%);
+            color: #ffffff;
+            overflow-x: hidden;
+            overflow-y: auto;
+            width: 100vw;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 16:9 Адаптивті контейнер */
+        #app-stage {
+            position: relative;
+            width: 100vw;
+            min-height: 100vh;
+            max-width: 177.78vh;
+            background: linear-gradient(135deg, rgba(16, 20, 52, 0.88) 0%, rgba(10, 12, 34, 0.94) 100%);
+            box-shadow: 0 0 80px rgba(6, 182, 212, 0.25), inset 0 0 60px rgba(124, 58, 237, 0.2);
+            border: 1px solid rgba(251, 191, 36, 0.25);
+            border-radius: 24px;
+            overflow-x: hidden;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        /* Фондық молекулалар мен формулалар кенебі */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Конфетти және отшашу кенебі */
+        #fx-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        /* Экран жарқырау эффектілері (Дұрыс / Қате) */
+        #screen-flash {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 45;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        .flash-correct {
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.2) 0%, rgba(5, 150, 105, 0.72) 100%);
+            box-shadow: inset 0 0 120px #10b981;
+            animation: pulseGreen 1.2s ease-out forwards;
+        }
+
+        .flash-wrong {
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.25) 0%, rgba(220, 38, 38, 0.78) 100%);
+            box-shadow: inset 0 0 120px #ef4444;
+            animation: blinkRed 0.9s ease-in-out forwards;
+        }
+
+        /* Қалқымалы нәтиже баннері (сұрақты жауып қалмауы үшін fixed) */
+        #feedback-banner {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.75);
+            z-index: 60;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            min-width: 340px;
+        }
+
+        #feedback-banner.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        @keyframes pulseGreen {
+            0% { opacity: 0; }
+            25% { opacity: 1; }
+            75% { opacity: 0.85; }
+            100% { opacity: 0; }
+        }
+
+        @keyframes blinkRed {
+            0%, 100% { opacity: 0; }
+            20%, 60% { opacity: 1; }
+            40%, 80% { opacity: 0.3; }
+        }
+
+        /* Алтын мәтін градиенті */
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #fef08a 0%, #fbbf24 45%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 18px rgba(251, 191, 36, 0.45));
+        }
+
+        .cyan-gradient-text {
+            background: linear-gradient(135deg, #a5f3fc 0%, #22d3ee 50%, #0284c7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Glassmorphism карточкалар */
+        .glass-card {
+            background: rgba(19, 25, 64, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Премиум батырмалар */
+        .btn-magic {
+            position: relative;
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+            color: #fff;
+            border: 2px solid #fde68a;
+            box-shadow: 0 0 28px rgba(245, 158, 11, 0.55), inset 0 2px 6px rgba(255, 255, 255, 0.5);
+            transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden;
+        }
+
+        .btn-magic::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -60%;
+            width: 40%;
+            height: 200%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+            transform: rotate(25deg);
+            animation: shineSweep 3.5s infinite;
+        }
+
+        .btn-magic:hover:not(:disabled) {
+            transform: translateY(-4px) scale(1.03);
+            box-shadow: 0 10px 38px rgba(251, 191, 36, 0.8), inset 0 2px 10px rgba(255, 255, 255, 0.7);
+        }
+
+        .btn-magic:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        .btn-magic:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            filter: grayscale(0.6);
+        }
+
+        .btn-cyan {
+            background: linear-gradient(135deg, #06b6d4 0%, #2563eb 100%);
+            border: 2px solid #67e8f9;
+            box-shadow: 0 0 25px rgba(6, 182, 212, 0.5);
+            transition: all 0.25s ease;
+        }
+
+        .btn-cyan:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 32px rgba(34, 211, 238, 0.75);
+        }
+
+        @keyframes shineSweep {
+            0% { left: -60%; }
+            30% { left: 130%; }
+            100% { left: 130%; }
+        }
+
+        /* Экрандар арасындағы ауысу */
+        .screen-view {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            display: none;
+            flex-direction: column;
+            opacity: 0;
+            transform: scale(0.98) translateY(10px);
+            transition: opacity 0.45s ease, transform 0.45s ease;
+            padding: 1.5rem 2.2rem;
+        }
+
+        .screen-view.active {
+            display: flex;
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+
+        /* Қалқып тұратын анимация */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(2deg); }
+        }
+        .animate-float {
+            animation: floatSlow 4.5s ease-in-out infinite;
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spinSlow 24s linear infinite;
+        }
+
+        /* Пробирка көпіршіктері */
+        @keyframes riseBubble {
+            0% { transform: translateY(0) scale(0.6); opacity: 0; }
+            40% { opacity: 0.9; }
+            100% { transform: translateY(-75px) scale(1.2); opacity: 0; }
+        }
+        .bubble-anim {
+            animation: riseBubble 2.4s infinite ease-in;
+        }
+
+        /* Жауап нұсқалары батырмалары */
+        .option-btn {
+            background: rgba(25, 33, 82, 0.72);
+            border: 1.5px solid rgba(103, 232, 249, 0.25);
+            transition: all 0.22s ease;
+            text-align: left;
+        }
+        .option-btn:hover:not(:disabled) {
+            background: rgba(45, 58, 130, 0.9);
+            border-color: #22d3ee;
+            transform: translateX(6px);
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.28);
+        }
+        .option-btn.selected {
+            background: linear-gradient(90deg, rgba(124, 58, 237, 0.65) 0%, rgba(6, 182, 212, 0.55) 100%);
+            border-color: #fbbf24;
+            box-shadow: 0 0 24px rgba(251, 191, 36, 0.4);
+        }
+        .option-btn.correct-reveal {
+            background: linear-gradient(90deg, rgba(5, 150, 105, 0.85) 0%, rgba(16, 185, 129, 0.7) 100%) !important;
+            border-color: #6ee7b7 !important;
+            box-shadow: 0 0 28px rgba(16, 185, 129, 0.65) !important;
+        }
+        .option-btn.wrong-reveal {
+            background: linear-gradient(90deg, rgba(185, 28, 28, 0.85) 0%, rgba(239, 68, 68, 0.7) 100%) !important;
+            border-color: #fca5a5 !important;
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.6) !important;
+        }
+
+        /* Арнайы тақырыптық анимациялар */
+        /* 1. Фотосинтез */
+        @keyframes sunRays {
+            0%, 100% { opacity: 0.45; transform: scale(1) rotate(0deg); }
+            50% { opacity: 0.9; transform: scale(1.08) rotate(8deg); }
+        }
+        @keyframes plantGrow {
+            0% { transform: scaleY(0.7); }
+            50% { transform: scaleY(1.05); }
+            100% { transform: scaleY(1); }
+        }
+        .sun-glow { animation: sunRays 4s infinite ease-in-out; transform-origin: center; }
+        .plant-stem { animation: plantGrow 3s ease-out forwards; transform-origin: bottom; }
+
+        /* 2. Ақ фосфор */
+        @keyframes eerieGlow {
+            0%, 100% { filter: drop-shadow(0 0 10px #4ade80) drop-shadow(0 0 24px #22d3ee); opacity: 0.8; }
+            50% { filter: drop-shadow(0 0 22px #4ade80) drop-shadow(0 0 45px #10b981); opacity: 1; }
+        }
+        .phosphor-glow { animation: eerieGlow 2s infinite ease-in-out; }
+
+        /* 4. Қасқыр және қар */
+        @keyframes snowFall {
+            0% { transform: translateY(-10px) translateX(0); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translateY(180px) translateX(18px); opacity: 0; }
+        }
+        .snowflake { animation: snowFall 3.5s linear infinite; }
+
+        /* 5. Қайнап жатқан қазан мен алтын */
+        @keyframes steamRise {
+            0% { transform: translateY(0) scale(0.8); opacity: 0; }
+            50% { opacity: 0.65; }
+            100% { transform: translateY(-45px) scale(1.5); opacity: 0; }
+        }
+        .steam-puff { animation: steamRise 2.2s infinite ease-out; }
+
+        /* 6. Өкпе тыныс алу */
+        @keyframes lungBreathe {
+            0%, 100% { transform: scale(0.92); }
+            50% { transform: scale(1.08); }
+        }
+        .lungs-anim { animation: lungBreathe 3.2s infinite ease-in-out; transform-origin: center; }
+
+        /* Әдемі жіңішке скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.45);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(251, 191, 36, 0.7);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Анимациялық ғылыми фон (молекулалар, ДНҚ, формулалар, жарық бөлшектері) -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Негізгі 16:9 Сайыс сахнасы -->
+    <div id="app-stage">
+        <!-- Конфетти & Отшашу кенебі -->
+        <canvas id="fx-canvas"></canvas>
+        <!-- Экран түсінің өзгеру эффектісі -->
+        <div id="screen-flash"></div>
+
+        <!-- Орталық үлкен хабарлама (ДҰРЫС ЖАУАП! / ҚАТЕ ЖАУАП!) -->
+        <div id="feedback-banner" class="text-center px-10 py-6 rounded-3xl backdrop-blur-xl border-2 shadow-2xl">
+            <div id="feedback-icon" class="text-6xl mb-2">✨</div>
+            <h2 id="feedback-title" class="text-4xl md:text-5xl font-black tracking-wider uppercase">ДҰРЫС ЖАУАП!</h2>
+            <p id="feedback-sub" class="text-lg md:text-xl font-semibold mt-2 text-white/90">+2 балл қоржынға қосылды!</p>
+        </div>
+
+        <!-- ЖОҒАРҒЫ ПАНЕЛЬ (Ойын барысында тұрақты көрінетін ұпай тақтасы мен таймер) -->
+        <header id="top-scoreboard" class="hidden sticky top-0 w-full px-4 md:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 bg-slate-950/90 backdrop-blur-md z-30">
+            <!-- 3 топтың ұпайлары -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- 1-топ -->
+                <div id="team1-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-2xl border-2 border-cyan-400/50 bg-cyan-950/50 transition-all duration-300">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center font-black text-base shadow-lg">🧪</div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="team1-name-display" class="font-bold text-cyan-200 text-xs md:text-sm">1-ТОП</span>
+                            <span id="team1-turn-pill" class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 animate-pulse">КЕЗЕК</span>
+                        </div>
+                        <div class="text-[10px] text-cyan-300/80">Ұпай</div>
+                    </div>
+                    <div class="ml-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border border-cyan-400/40 font-mono text-xl font-black text-amber-400" id="team1-score">0</div>
+                </div>
+
+                <!-- 2-топ -->
+                <div id="team2-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-2xl border-2 border-purple-400/30 bg-purple-950/40 transition-all duration-300 opacity-75">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center font-black text-base shadow-lg">🧬</div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="team2-name-display" class="font-bold text-purple-200 text-xs md:text-sm">2-ТОП</span>
+                            <span id="team2-turn-pill" class="hidden text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 animate-pulse">КЕЗЕК</span>
+                        </div>
+                        <div class="text-[10px] text-purple-300/80">Ұпай</div>
+                    </div>
+                    <div class="ml-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border border-purple-400/40 font-mono text-xl font-black text-amber-400" id="team2-score">0</div>
+                </div>
+
+                <!-- 3-топ -->
+                <div id="team3-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-2xl border-2 border-emerald-400/30 bg-emerald-950/40 transition-all duration-300 opacity-75">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center font-black text-base shadow-lg">🌍</div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="team3-name-display" class="font-bold text-emerald-200 text-xs md:text-sm">3-ТОП</span>
+                            <span id="team3-turn-pill" class="hidden text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 animate-pulse">КЕЗЕК</span>
+                        </div>
+                        <div class="text-[10px] text-emerald-300/80">Ұпай</div>
+                    </div>
+                    <div class="ml-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border border-emerald-400/40 font-mono text-xl font-black text-amber-400" id="team3-score">0</div>
+                </div>
+            </div>
+
+            <!-- Оң жақ: Сұрақ реті + 8 минуттық сайыс таймері + Дыбыс батырмасы -->
+            <div class="flex items-center gap-3">
+                <div class="text-center px-3 py-1 rounded-2xl glass-card border-amber-400/30">
+                    <div class="text-[10px] uppercase tracking-widest text-amber-300 font-bold">Уақыт (8 мин)</div>
+                    <div id="global-timer" class="font-mono text-lg md:text-xl font-extrabold text-white tracking-wider">08:00</div>
+                </div>
+
+                <div class="text-center px-3 py-1 rounded-2xl glass-card border-purple-400/30">
+                    <div class="text-[10px] uppercase tracking-widest text-purple-300 font-bold">Кезең</div>
+                    <div class="font-mono text-lg md:text-xl font-extrabold text-cyan-300"><span id="q-counter">1</span> / 9</div>
+                </div>
+
+                <button id="toggle-sound-btn" onclick="toggleSound()" title="Дыбысты қосу/өшіру" class="p-2.5 rounded-xl glass-card hover:bg-white/10 text-amber-300 transition">
+                    🔊
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== 1. БАСТЫ БЕТ ==================== -->
+        <section id="screen-home" class="screen-view active justify-between items-center text-center relative">
+            <!-- Жоғарғы сәндік белгі -->
+            <div class="mt-2 px-5 py-1.5 rounded-full glass-card border-amber-400/40 text-amber-300 text-xs md:text-sm font-bold tracking-widest uppercase flex items-center gap-2 shadow-lg">
+                <span>✨</span> 7–8–9-СЫНЫП ОҚУШЫЛАРЫНА АРНАЛҒАН ИНТЕРАКТИВТІ ЗЕРТХАНА <span>✨</span>
+            </div>
+
+            <!-- Орталық визуал: Зертханалық колбалар, ДНҚ және Атом SVG анимациясы -->
+            <div class="relative w-full max-w-4xl flex items-center justify-center my-1">
+                <!-- Сол жақ: Қайнап тұрған сиқырлы пробиркалар -->
+                <div class="hidden md:block w-40 h-40 animate-float">
+                    <svg viewBox="0 0 160 160" class="w-full h-full drop-shadow-[0_0_20px_rgba(6,182,212,0.6)]">
+                        <!-- Колба -->
+                        <path d="M62 20 H98 M70 20 V55 L35 125 C30 135 37 145 48 145 H112 C123 145 130 135 125 125 L90 55 V20" fill="rgba(6,182,212,0.12)" stroke="#67e8f9" stroke-width="4" stroke-linecap="round"/>
+                        <!-- Сұйықтық -->
+                        <path d="M46 105 L38 123 C35 131 40 140 49 140 H111 C120 140 125 131 122 123 L114 105 Z" fill="url(#flaskGrad)">
+                            <animate attributeName="opacity" values="0.75;1;0.75" dur="2.5s" repeatCount="indefinite"/>
+                        </path>
+                        <!-- Көпіршіктер -->
+                        <circle cx="70" cy="120" r="5" fill="#fef08a" class="bubble-anim"/>
+                        <circle cx="90" cy="125" r="4" fill="#a5f3fc" class="bubble-anim" style="animation-delay:0.8s"/>
+                        <circle cx="80" cy="115" r="6" fill="#f472b6" class="bubble-anim" style="animation-delay:1.5s"/>
+                        <defs>
+                            <linearGradient id="flaskGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#06b6d4"/>
+                                <stop offset="100%" stop-color="#7c3aed"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+
+                <!-- Орталық Тақырып -->
+                <div class="px-4 z-10">
+                    <div class="inline-block mb-3 p-3 rounded-2xl bg-gradient-to-tr from-purple-600/30 to-cyan-500/30 border border-amber-300/40 shadow-[0_0_35px_rgba(124,58,237,0.5)]">
+                        <span class="text-4xl md:text-5xl">⚗️🧬🌍</span>
+                    </div>
+                    <h1 class="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight gold-gradient-text uppercase">
+                        БӘЙГЕ:<br>КӨРКЕМ СӨЗДЕГІ ҚҰПИЯ
+                    </h1>
+                    <p class="mt-3 text-lg sm:text-xl md:text-2xl font-semibold cyan-gradient-text tracking-wide">
+                        «Химия, биология және география әлеміне саяхат»
+                    </p>
+                </div>
+
+                <!-- Оң жақ: Айналып тұрған Атом және ДНҚ -->
+                <div class="hidden md:block w-40 h-40 animate-float" style="animation-delay: 1.2s;">
+                    <svg viewBox="0 0 160 160" class="w-full h-full drop-shadow-[0_0_22px_rgba(251,191,36,0.55)]">
+                        <g class="animate-spin-slow" style="transform-origin: 80px 80px;">
+                            <ellipse cx="80" cy="80" rx="62" ry="22" fill="none" stroke="#fbbf24" stroke-width="3" transform="rotate(30 80 80)"/>
+                            <ellipse cx="80" cy="80" rx="62" ry="22" fill="none" stroke="#22d3ee" stroke-width="3" transform="rotate(90 80 80)"/>
+                            <ellipse cx="80" cy="80" rx="62" ry="22" fill="none" stroke="#c084fc" stroke-width="3" transform="rotate(150 80 80)"/>
+                        </g>
+                        <circle cx="80" cy="80" r="14" fill="url(#coreGrad)"/>
+                        <defs>
+                            <radialGradient id="coreGrad">
+                                <stop offset="0%" stop-color="#fef08a"/>
+                                <stop offset="100%" stop-color="#f59e0b"/>
+                            </radialGradient>
+                        </defs>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Төменгі іске қосу батырмасы -->
+            <div class="mb-4 flex flex-col items-center gap-3">
+                <button onclick="goToRules()" class="btn-magic px-12 py-4 rounded-2xl text-xl md:text-2xl font-black tracking-wider uppercase flex items-center gap-3 cursor-pointer">
+                    <span>🚀</span> САЙЫСТЫ БАСТАУ
+                </button>
+                <span class="text-xs text-slate-300/75 font-medium">Интерактивті тақтада басқаруға бейімделген • Дыбыстық эффектілермен</span>
+            </div>
+        </section>
+
+        <!-- ==================== 2. ОЙЫН ЕРЕЖЕСІ БЕТІ ==================== -->
+        <section id="screen-rules" class="screen-view justify-between items-center">
+            <div class="text-center mt-1">
+                <h2 class="text-3xl md:text-4xl font-black gold-gradient-text uppercase tracking-wide">
+                    ⚖️ ОЙЫН ЕРЕЖЕСІ ЖӘНЕ ТОПТАР
+                </h2>
+                <p class="text-sm text-cyan-200/85 mt-1">Сайыс басталмас бұрын ережелермен танысыңыз</p>
+            </div>
+
+            <!-- Ережелер торы + Топтар құрылымы -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 w-full max-w-6xl my-auto">
+                <!-- Сол жақ: Ережелер тізімі (7 баған) -->
+                <div class="md:col-span-7 glass-card rounded-3xl p-6 flex flex-col justify-between border-cyan-400/25">
+                    <h3 class="text-xl font-extrabold text-cyan-300 mb-3 flex items-center gap-2">
+                        <span>📜</span> Сайыс тәртібі:
+                    </h3>
+                    <ul class="space-y-3 text-sm md:text-base text-slate-100">
+                        <li class="flex items-start gap-3 bg-white/5 p-2.5 rounded-xl border border-white/10">
+                            <span class="text-xl">👥</span>
+                            <span>Сайысқа <strong>3 топ</strong> (1-топ, 2-топ және 3-топ) қатысады. Әр топқа кезекпен <strong>3 сұрақтан</strong> беріледі.</span>
+                        </li>
+                        <li class="flex items-start gap-3 bg-white/5 p-2.5 rounded-xl border border-white/10">
+                            <span class="text-xl">❓</span>
+                            <span>Барлығы <strong>9 сұрақ</strong> (көркем әдебиет пен химия, биология, география құпиялары).</span>
+                        </li>
+                        <li class="flex items-start gap-3 bg-white/5 p-2.5 rounded-xl border border-white/10">
+                            <span class="text-xl">🏆</span>
+                            <span>Әр дұрыс жауапқа – <strong class="text-amber-400">+2 балл</strong> автоматты түрде қосылады. Қате жауапқа – 0 балл.</span>
+                        </li>
+                        <li class="flex items-start gap-3 bg-white/5 p-2.5 rounded-xl border border-white/10">
+                            <span class="text-xl">⏱️</span>
+                            <span>Жалпы сайыс уақыты – <strong>8 минут</strong> (әр сұраққа орта есеппен 50–55 секунд).</span>
+                        </li>
+                        <li class="flex items-start gap-3 bg-white/5 p-2.5 rounded-xl border border-white/10">
+                            <span class="text-xl">⚡</span>
+                            <span>Жауап таңдалған соң нәтижесі бірден экранда көрсетіледі.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Оң жақ: Қатысушы топтар (5 баған) -->
+                <div class="md:col-span-5 glass-card rounded-3xl p-6 flex flex-col justify-between border-amber-400/30">
+                    <div>
+                        <h3 class="text-xl font-extrabold text-amber-300 mb-3 flex items-center gap-2">
+                            <span>⚗️</span> Қатысушы топтар:
+                        </h3>
+                        <p class="text-xs text-slate-300 mb-3">Сайысқа үш топ кезекпен қатысады:</p>
+                        
+                        <div class="space-y-2.5">
+                            <div class="p-3 rounded-2xl bg-cyan-950/60 border border-cyan-400/40 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xl">🧪</span>
+                                    <div>
+                                        <div class="text-base font-black text-cyan-200">1-ТОП</div>
+                                        <div class="text-[11px] text-cyan-300/80">1, 4, 7-сұрақтар</div>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-200 text-xs font-bold">3 сұрақ</span>
+                            </div>
+
+                            <div class="p-3 rounded-2xl bg-purple-950/60 border border-purple-400/40 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xl">🧬</span>
+                                    <div>
+                                        <div class="text-base font-black text-purple-200">2-ТОП</div>
+                                        <div class="text-[11px] text-purple-300/80">2, 5, 8-сұрақтар</div>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-200 text-xs font-bold">3 сұрақ</span>
+                            </div>
+
+                            <div class="p-3 rounded-2xl bg-emerald-950/60 border border-emerald-400/40 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xl">🌍</span>
+                                    <div>
+                                        <div class="text-base font-black text-emerald-200">3-ТОП</div>
+                                        <div class="text-[11px] text-emerald-300/80">3, 6, 9-сұрақтар</div>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 text-xs font-bold">3 сұрақ</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 p-3 rounded-xl bg-amber-500/15 border border-amber-400/30 text-xs text-amber-200 flex items-center gap-2">
+                        <span>💡</span>
+                        <span>Мұғалім сұрақ барысында 3 топтың кезегі мен ұпайын жоғарғы панельден бақылай алады.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Төменгі батырмалар -->
+            <div class="flex items-center gap-4 mb-2">
+                <button onclick="switchScreen('screen-home')" class="px-6 py-3 rounded-2xl glass-card hover:bg-white/10 font-bold text-slate-200 transition cursor-pointer">
+                    ← Артқа
+                </button>
+                <button onclick="startQuiz()" class="btn-magic px-10 py-3.5 rounded-2xl text-xl font-black uppercase tracking-wider cursor-pointer">
+                    1-СҰРАҚҚА ӨТУ →
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 3. СҰРАҚТАР КЕЗЕҢІ ==================== -->
+        <section id="screen-quiz" class="screen-view justify-between pt-6 pb-8">
+            <!-- Негізгі 2 бағанды сұрақ карточкасы -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 w-full my-auto max-w-6xl mx-auto items-stretch">
+                
+                <!-- Сол жақ: Көркем үзінді + Сұрақ мәтіні + Тақырыптық жанды анимация (5 баған) -->
+                <div class="md:col-span-5 glass-card rounded-3xl p-5 flex flex-col justify-between border-purple-400/30 relative overflow-hidden">
+                    <!-- Қай топтың кезегі екенін көрсететін жолақ -->
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span id="current-turn-banner" class="px-3.5 py-1 rounded-xl text-xs font-black uppercase tracking-wider bg-cyan-500/25 border border-cyan-400 text-cyan-200">
+                            🧪 1-ТОПТЫҢ КЕЗЕГІ
+                        </span>
+                        <span id="question-subject-tag" class="px-3 py-1 rounded-xl text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40">
+                            Биология & Әдебиет
+                        </span>
+                    </div>
+
+                    <!-- Әдеби үзінді блогы -->
+                    <div class="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-950/90 to-purple-950/80 border-l-4 border-amber-400 shadow-inner">
+                        <div id="literary-source" class="text-xs font-extrabold text-amber-300 uppercase tracking-wide mb-1">
+                            Абайдың «Жаз» өлеңінен:
+                        </div>
+                        <p id="literary-quote" class="text-sm md:text-base italic text-slate-100 font-medium leading-snug">
+                            «Көк орай шалғын, бәйшешек, Ұзарып өсіп толады...»
+                        </p>
+                    </div>
+
+                    <!-- Тақырыптық интерактивті анимация сахнасы (Әр сұраққа бірегей SVG анимация) -->
+                    <div id="topic-animation-box" class="my-2 flex-1 min-h-[145px] rounded-2xl bg-slate-950/70 border border-white/10 relative overflow-hidden flex items-center justify-center p-2">
+                        <!-- JS арқылы 6 түрлі анимация салынады -->
+                    </div>
+
+                    <!-- Сұрақ шартының уақыт индикаторы -->
+                    <div class="flex items-center justify-between text-xs text-slate-300 pt-1 border-t border-white/10">
+                        <span>Ұсынылатын уақыт: <strong class="text-cyan-300">~60 сек</strong></span>
+                        <span>Дұрыс жауап: <strong class="text-amber-400">+2 балл</strong></span>
+                    </div>
+                </div>
+
+                <!-- Оң жақ: Сұрақ және 4 нұсқалы жауап батырмалары (7 баған) -->
+                <div class="md:col-span-7 glass-card rounded-3xl p-6 flex flex-col justify-between border-cyan-400/30">
+                    <div>
+                        <div class="flex items-center gap-2 text-cyan-300 font-extrabold text-sm uppercase tracking-wider mb-2">
+                            <span id="q-number-badge" class="px-3 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50">1-СҰРАҚ</span>
+                            <span>Ғылыми жұмбақты шешіңіз:</span>
+                        </div>
+                        <h3 id="question-text" class="text-lg md:text-xl font-bold text-white leading-snug">
+                            Сұрақ мәтіні осында шығады...
+                        </h3>
+                    </div>
+
+                    <!-- Жауап нұсқалары -->
+                    <div id="options-container" class="space-y-3 my-3">
+                        <!-- JS арқылы генерацияланады -->
+                    </div>
+
+                    <!-- Төменгі басқару батырмалары -->
+                    <div class="flex items-center justify-between gap-4 pt-2 border-t border-white/10">
+                        <div id="status-hint" class="text-xs md:text-sm text-slate-300 font-medium">
+                            Жауап нұсқасын таңдап, тексеру батырмасын басыңыз.
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                            <button id="btn-check-answer" onclick="checkSelectedAnswer()" disabled
+                                class="btn-magic px-7 py-3 rounded-2xl text-base md:text-lg font-black uppercase tracking-wide cursor-pointer">
+                                ✔ ЖАУАПТЫ ТЕКСЕРУ
+                            </button>
+
+                            <button id="btn-next-question" onclick="nextQuestion()"
+                                class="hidden btn-cyan px-7 py-3 rounded-2xl text-base md:text-lg font-black uppercase tracking-wide text-white cursor-pointer">
+                                КЕЛЕСІ СҰРАҚ →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== 4. ҚОРЫТЫНДЫ БЕТ ==================== -->
+        <section id="screen-result" class="screen-view justify-between items-center text-center">
+            <div class="mt-2">
+                <span class="px-5 py-1.5 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-extrabold uppercase tracking-widest">
+                    🏆 Сайыс мәресіне жетті! 🏆
+                </span>
+            </div>
+
+            <!-- Жеңімпаз жариялау блогы -->
+            <div class="my-auto w-full max-w-4xl flex flex-col items-center">
+                <div class="text-6xl md:text-7xl mb-2 animate-bounce">👑</div>
+                <h2 id="winner-banner-label" class="text-3xl sm:text-5xl md:text-6xl font-black gold-gradient-text uppercase tracking-wide">
+                    ЖЕҢІМПАЗ ТОП!
+                </h2>
+                <div id="winner-team-name" class="mt-2 text-2xl sm:text-4xl font-extrabold text-cyan-300 drop-shadow-[0_0_20px_rgba(34,211,238,0.7)]">
+                    1-ТОП
+                </div>
+
+                <!-- Үш топтың ұпайларын салыстыру карточкалары -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-4xl mt-6">
+                    <div id="final-card-1" class="glass-card rounded-3xl p-5 border-2 border-cyan-400/50 flex flex-col items-center transition-all">
+                        <span class="text-3xl mb-1">🧪</span>
+                        <div id="final-name-1" class="font-bold text-cyan-200 text-lg">1-ТОП</div>
+                        <div class="text-xs text-slate-400 uppercase mt-1">Жинаған ұпайы</div>
+                        <div id="final-score-1" class="font-mono text-5xl font-black text-amber-400 mt-1">0</div>
+                    </div>
+
+                    <div id="final-card-2" class="glass-card rounded-3xl p-5 border-2 border-purple-400/50 flex flex-col items-center transition-all">
+                        <span class="text-3xl mb-1">🧬</span>
+                        <div id="final-name-2" class="font-bold text-purple-200 text-lg">2-ТОП</div>
+                        <div class="text-xs text-slate-400 uppercase mt-1">Жинаған ұпайы</div>
+                        <div id="final-score-2" class="font-mono text-5xl font-black text-amber-400 mt-1">0</div>
+                    </div>
+
+                    <div id="final-card-3" class="glass-card rounded-3xl p-5 border-2 border-emerald-400/50 flex flex-col items-center transition-all">
+                        <span class="text-3xl mb-1">🌍</span>
+                        <div id="final-name-3" class="font-bold text-emerald-200 text-lg">3-ТОП</div>
+                        <div class="text-xs text-slate-400 uppercase mt-1">Жинаған ұпайы</div>
+                        <div id="final-score-3" class="font-mono text-5xl font-black text-amber-400 mt-1">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Қайта ойнау батырмасы -->
+            <div class="mb-4">
+                <button onclick="resetGame()" class="btn-magic px-10 py-4 rounded-2xl text-xl font-black uppercase tracking-wider cursor-pointer flex items-center gap-3">
+                    <span>🔄</span> ҚАЙТА ОЙНАУ
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. ДЫБЫСТЫҚ ЭФФЕКТІЛЕР (Tone.js синтезаторы — сыртқы сілтемесіз мінсіз жұмыс)
+           ========================================================================= */
+        let soundEnabled = true;
+        let synth = null;
+
+        async function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                await Tone.start();
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -6;
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('toggle-sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        async function playClickSound() {
+            if (!soundEnabled) return;
+            await initAudio();
+            if (synth) synth.triggerAttackRelease("C5", "32n");
+        }
+
+        async function playCorrectSound() {
+            if (!soundEnabled) return;
+            await initAudio();
+            if (!synth) return;
+            const now = Tone.now();
+            synth.triggerAttackRelease("C5", "16n", now);
+            synth.triggerAttackRelease("E5", "16n", now + 0.1);
+            synth.triggerAttackRelease("G5", "16n", now + 0.2);
+            synth.triggerAttackRelease("C6", "4n", now + 0.3);
+        }
+
+        async function playWrongSound() {
+            if (!soundEnabled) return;
+            await initAudio();
+            if (!synth) return;
+            const now = Tone.now();
+            synth.triggerAttackRelease("Eb3", "8n", now);
+            synth.triggerAttackRelease("D3", "8n", now + 0.16);
+            synth.triggerAttackRelease("C#3", "4n", now + 0.32);
+        }
+
+        async function playFanfareSound() {
+            if (!soundEnabled) return;
+            await initAudio();
+            if (!synth) return;
+            const now = Tone.now();
+            const notes = ["C5", "E5", "G5", "C6", "G5", "C6"];
+            const times = [0, 0.12, 0.24, 0.38, 0.56, 0.72];
+            notes.forEach((n, i) => synth.triggerAttackRelease(n, "8n", now + times[i]));
+        }
+
+        /* =========================================================================
+           2. САЙЫС СҰРАҚТАРЫ БАЗАСЫ (3 топқа арналған 9 сұрақ: Биология, Химия, География)
+           ========================================================================= */
+        const QUESTIONS = [
+            {
+                id: 1,
+                team: 1, // 1-топ
+                subject: "Биология • Фотосинтез",
+                source: "Абайдың «Жаз» өлеңінен:",
+                quote: "«Көк орай шалғын, бәйшешек, Ұзарып өсіп толады...»",
+                question: "Көктемде өсімдіктердің күн сәулесі арқылы органикалық зат түзу үдерісі қалай аталады және одан қандай газ бөлініп шығады?",
+                options: [
+                    "Фотосинтез үдерісі, оттек газы (O₂) бөлінеді.",
+                    "Тыныс алу үдерісі, көмірқышқыл газы (CO₂) бөлінеді.",
+                    "Транспирация үдерісі, азот газы (N₂) бөлінеді.",
+                    "Ашу үдерісі, метан газы (CH₄) бөлінеді."
+                ],
+                correctIndex: 0,
+                animType: "photosynthesis"
+            },
+            {
+                id: 2,
+                team: 2, // 2-топ
+                subject: "Химия • Бейметалдар",
+                source: "Артур Конан Дойлдың «Баскервиль иті» шығармасынан:",
+                quote: "Иттің тұмсығы қараңғыда жасыл-көк жалынмен жарқырап тұрады.",
+                question: "Бұл қай химиялық элементтің ауада тотығу қасиетіне негізделген?",
+                options: [
+                    "Күкірт (S).",
+                    "Ақ фосфор (P).",
+                    "Магний (Mg).",
+                    "Калий (K)."
+                ],
+                correctIndex: 1,
+                animType: "phosphor"
+            },
+            {
+                id: 3,
+                team: 3, // 3-топ
+                subject: "География • Литосфера",
+                source: "Ілияс Жансүгіровтің «Жетісу суреттері» өлеңінен:",
+                quote: "«Аспанмен тілдескен Алатаудың ақ бас шыңдары мәңгі қар жамылған...»",
+                question: "Тянь-Шань мен Жетісу Алатауы қай тау жасалу кезеңінде қайта көтерілген және тау басындағы мәңгі қар мен мұздықтардың төменгі шекарасы қалай аталады?",
+                options: [
+                    "Альпілік қатпарлық; қар шекарасы (хионосфера).",
+                    "Герцин қатпарлығы; мореналық белдеу.",
+                    "Каледон қатпарлығы; орман белдеуі.",
+                    "Байкал қатпарлығы; альпі шалғыны."
+                ],
+                correctIndex: 0,
+                animType: "mountains"
+            },
+            {
+                id: 4,
+                team: 1, // 1-топ
+                subject: "Химия • Электролиз",
+                source: "Жюль Верннің «Жұмбақ арал» романынан:",
+                quote: "Кейіпкерлер электр тогы арқылы суды ыдыратып, от жағуға қажетті газ алады.",
+                question: "Бұл үдеріс қалай аталады және қандай екі газ бөлінеді?",
+                options: [
+                    "Дистилляция; азот (N₂) және оттек (O₂).",
+                    "Нейтралдану; көмірқышқыл газы (CO₂) және сутек (H₂).",
+                    "Электролиз; сутек (H₂) және оттек (O₂).",
+                    "Кристалдану; озон (O₃) және сутек (H₂)."
+                ],
+                correctIndex: 2,
+                animType: "electrolysis"
+            },
+            {
+                id: 5,
+                team: 2, // 2-топ
+                subject: "Биология • Зоология",
+                source: "Мұхтар Әуезовтің «Көксерек» әңгімесінен:",
+                quote: "Бөлтіріктің суыққа төзімділігі сипатталады.",
+                question: "Қасқыр омыртқалылардың қай класына жатады және қыста дене жылуын сақтауға қандай үлес қосады?",
+                options: [
+                    "Бауырымен жорғалаушылар класы; қалың мүйізді қабыршақтары.",
+                    "Сүтқоректілер класы; тері астындағы май ұлпасы мен қалың түгі.",
+                    "Қосмекенділер класы; терідегі шырышты қабаты.",
+                    "Құстар класы; мамық қауырсындары."
+                ],
+                correctIndex: 1,
+                animType: "wolf"
+            },
+            {
+                id: 6,
+                team: 3, // 3-топ
+                subject: "География • Гидросфера",
+                source: "Жюль Верннің «Капитан Грант балалары» романынан:",
+                quote: "Кеме 37-оңтүстік ендік бойымен мұхит толқындары мен желдің бағытына ілесіп жүзеді...",
+                question: "Оңтүстік жарты шардың қоңыржай ендіктерінде бүкіл жер шарын айналып өтетін ең қуатты суық мұхит ағысы қалай аталады?",
+                options: [
+                    "Гольфстрим жылы ағысы.",
+                    "Батыс желдер ағысы.",
+                    "Куросио жылы ағысы.",
+                    "Перу суық ағысы."
+                ],
+                correctIndex: 1,
+                animType: "ocean"
+            },
+            {
+                id: 7,
+                team: 1, // 1-топ
+                subject: "Химия • Металдар & Құбылыстар",
+                source: "Қазақ ертегісі «Алтын сақа» мысалынан:",
+                quote: "Мыстан кемпірдің қазаны сақырлап қайнап жатады, ал алтын сақа отқа түссе де бұзылмайды.",
+                question: "Судың қайнауы қандай құбылыс (физикалық/химиялық), ал алтынның химиялық таңбасы қандай?",
+                options: [
+                    "Химиялық құбылыс; алтынның таңбасы – Ag.",
+                    "Физикалық құбылыс; алтынның таңбасы – Al.",
+                    "Физикалық құбылыс; алтынның таңбасы – Au.",
+                    "Химиялық құбылыс; алтынның таңбасы – Fe."
+                ],
+                correctIndex: 2,
+                animType: "gold"
+            },
+            {
+                id: 8,
+                team: 2, // 2-топ
+                subject: "Биология • Тыныс алу жүйесі",
+                source: "Ілияс Жансүгіровтің «Құлагер» поэмасынан:",
+                quote: "«Жүйткіген желмен бірге жүйрік қара, Қос танау шелектей боп желпілдейді...»",
+                question: "Жылқы қатты шапқан кезде бұлшық еттеріне көбірек оттек жеткізу үшін тыныс алу жиілігі мен жүрек соғысы артады. Адам мен сүтқоректілерде оттек пен көмірқышқыл газының алмасуы өкпенің қай бөлігінде жүреді?",
+                options: [
+                    "Кеңірдек шеміршектерінде.",
+                    "Өкпе көпіршіктерінде — альвеолаларда.",
+                    "Бронхы түтікшелерінде.",
+                    "Көмей қуысында."
+                ],
+                correctIndex: 1,
+                animType: "lungs"
+            },
+            {
+                id: 9,
+                team: 3, // 3-топ
+                subject: "География • Қазақстан табиғаты",
+                source: "Сәкен Сейфуллиннің «Көкшетау» поэмасынан:",
+                quote: "«Арқаның кербез сұлу Көкшетауы, Дамылсыз сұлу бетін жуған жауын...»",
+                question: "Көкшетау өңірі мен Бурабай көлдері Қазақстанның қай ірі физикалық-географиялық ауданында орналасқан және бұл өлкенің жер бедері қандай жыныстардың үгілуінен түзілген?",
+                options: [
+                    "Сарыарқа (Қазақтың ұсақ шоқысы); гранит жыныстарының үгілуінен.",
+                    "Тұран ойпаты; сазды-құмды шөгінділерден.",
+                    "Үстірт үстірті; әктас пен бор жыныстарынан.",
+                    "Каспий маңы ойпаты; тұзды күмбездерден."
+                ],
+                correctIndex: 0,
+                animType: "kokshetau"
+            }
+        ];
+
+        /* =========================================================================
+           3. ОЙЫН КҮЙІ (STATE MANAGEMENT)
+           ========================================================================= */
+        let gameState = {
+            team1Name: "1-ТОП",
+            team2Name: "2-ТОП",
+            team3Name: "3-ТОП",
+            team1Score: 0,
+            team2Score: 0,
+            team3Score: 0,
+            currentQuestionIndex: 0,
+            selectedOptionIndex: null,
+            isAnswered: false,
+            totalSeconds: 8 * 60,
+            timerInterval: null
+        };
+
+        /* =========================================================================
+           4. ЭКРАНДАР АРАСЫНДА АУЫСУ ЖӘНЕ ЕРЕЖЕЛЕР
+           ========================================================================= */
+        function switchScreen(screenId) {
+            playClickSound();
+            document.querySelectorAll('.screen-view').forEach(el => {
+                el.classList.remove('active');
+            });
+            const target = document.getElementById(screenId);
+            if (target) {
+                target.classList.add('active');
+            }
+            const appStage = document.getElementById('app-stage');
+            if (appStage) appStage.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            const scoreboard = document.getElementById('top-scoreboard');
+            if (screenId === 'screen-quiz') {
+                scoreboard.classList.remove('hidden');
+            } else {
+                scoreboard.classList.add('hidden');
+            }
+        }
+
+        function goToRules() {
+            initAudio();
+            switchScreen('screen-rules');
+        }
+
+        function startQuiz() {
+            initAudio();
+            gameState.team1Name = "1-ТОП";
+            gameState.team2Name = "2-ТОП";
+            gameState.team3Name = "3-ТОП";
+            gameState.team1Score = 0;
+            gameState.team2Score = 0;
+            gameState.team3Score = 0;
+            gameState.currentQuestionIndex = 0;
+            gameState.totalSeconds = 8 * 60;
+
+            document.getElementById('team1-name-display').textContent = gameState.team1Name;
+            document.getElementById('team2-name-display').textContent = gameState.team2Name;
+            document.getElementById('team3-name-display').textContent = gameState.team3Name;
+            updateScoreboardUI();
+            startGlobalTimer();
+            switchScreen('screen-quiz');
+            renderQuestion(0);
+        }
+
+        /* =========================================================================
+           5. 8 МИНУТТЫҚ ЖАЛПЫ ТАЙМЕР
+           ========================================================================= */
+        function startGlobalTimer() {
+            if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+            updateTimerDisplay();
+            gameState.timerInterval = setInterval(() => {
+                if (gameState.totalSeconds > 0) {
+                    gameState.totalSeconds--;
+                    updateTimerDisplay();
+                } else {
+                    clearInterval(gameState.timerInterval);
+                    finishQuiz();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(gameState.totalSeconds / 60);
+            const secs = gameState.totalSeconds % 60;
+            const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            const timerEl = document.getElementById('global-timer');
+            timerEl.textContent = formatted;
+
+            if (gameState.totalSeconds <= 60) {
+                timerEl.classList.add('text-red-400', 'animate-pulse');
+            } else {
+                timerEl.classList.remove('text-red-400', 'animate-pulse');
+            }
+        }
+
+        /* =========================================================================
+           6. СҰРАҚТЫ КӨРСЕТУ ЖӘНЕ ТАҚЫРЫПТЫҚ АНИМАЦИЯЛАР
+           ========================================================================= */
+        function renderQuestion(index) {
+            const q = QUESTIONS[index];
+            gameState.selectedOptionIndex = null;
+            gameState.isAnswered = false;
+
+            document.getElementById('q-counter').textContent = index + 1;
+            document.getElementById('q-number-badge').textContent = `${q.id}-СҰРАҚ`;
+            document.getElementById('question-subject-tag').textContent = q.subject;
+            document.getElementById('literary-source').textContent = q.source;
+            document.getElementById('literary-quote').textContent = q.quote;
+            document.getElementById('question-text').textContent = q.question;
+
+            const turnBanner = document.getElementById('current-turn-banner');
+            const t1Badge = document.getElementById('team1-badge');
+            const t2Badge = document.getElementById('team2-badge');
+            const t3Badge = document.getElementById('team3-badge');
+            const t1Pill = document.getElementById('team1-turn-pill');
+            const t2Pill = document.getElementById('team2-turn-pill');
+            const t3Pill = document.getElementById('team3-turn-pill');
+
+            [t1Badge, t2Badge, t3Badge].forEach(b => {
+                b.classList.add('opacity-75');
+                b.classList.remove('scale-105', 'shadow-[0_0_20px_rgba(34,211,238,0.45)]', 'shadow-[0_0_20px_rgba(192,132,252,0.45)]', 'shadow-[0_0_20px_rgba(52,211,153,0.45)]');
+            });
+            [t1Pill, t2Pill, t3Pill].forEach(p => p.classList.add('hidden'));
+
+            if (q.team === 1) {
+                turnBanner.innerHTML = `🧪 ${gameState.team1Name} КЕЗЕГІ`;
+                turnBanner.className = "px-3.5 py-1 rounded-xl text-xs font-black uppercase tracking-wider bg-cyan-500/25 border border-cyan-400 text-cyan-200";
+                t1Badge.classList.remove('opacity-75');
+                t1Badge.classList.add('scale-105', 'shadow-[0_0_20px_rgba(34,211,238,0.45)]');
+                t1Pill.classList.remove('hidden');
+            } else if (q.team === 2) {
+                turnBanner.innerHTML = `🧬 ${gameState.team2Name} КЕЗЕГІ`;
+                turnBanner.className = "px-3.5 py-1 rounded-xl text-xs font-black uppercase tracking-wider bg-purple-500/25 border border-purple-400 text-purple-200";
+                t2Badge.classList.remove('opacity-75');
+                t2Badge.classList.add('scale-105', 'shadow-[0_0_20px_rgba(192,132,252,0.45)]');
+                t2Pill.classList.remove('hidden');
+            } else {
+                turnBanner.innerHTML = `🌍 ${gameState.team3Name} КЕЗЕГІ`;
+                turnBanner.className = "px-3.5 py-1 rounded-xl text-xs font-black uppercase tracking-wider bg-emerald-500/25 border border-emerald-400 text-emerald-200";
+                t3Badge.classList.remove('opacity-75');
+                t3Badge.classList.add('scale-105', 'shadow-[0_0_20px_rgba(52,211,153,0.45)]');
+                t3Pill.classList.remove('hidden');
+            }
+
+            renderTopicAnimation(q.animType);
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full p-3.5 md:p-4 rounded-2xl flex items-center gap-4 text-white font-semibold text-sm md:text-base cursor-pointer';
+                btn.innerHTML = `
+                    <span class="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center font-black text-amber-300 shrink-0">${letters[idx]}</span>
+                    <span class="flex-1">${optText}</span>
+                `;
+                btn.onclick = () => selectOption(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            const checkBtn = document.getElementById('btn-check-answer');
+            const nextBtn = document.getElementById('btn-next-question');
+            checkBtn.disabled = true;
+            checkBtn.classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+            nextBtn.innerHTML = (index === QUESTIONS.length - 1) ? '🏆 ҚОРЫТЫНДЫ БЕТКЕ →' : 'КЕЛЕСІ СҰРАҚ →';
+            document.getElementById('status-hint').textContent = 'Жауап нұсқасын таңдап, тексеру батырмасын басыңыз.';
+        }
+
+        function selectOption(idx, btnElement) {
+            if (gameState.isAnswered) return;
+            playClickSound();
+            gameState.selectedOptionIndex = idx;
+
+            document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+            btnElement.classList.add('selected');
+
+            document.getElementById('btn-check-answer').disabled = false;
+            document.getElementById('status-hint').textContent = 'Таңдалды! Енді «ЖАУАПТЫ ТЕКСЕРУ» батырмасын басыңыз.';
+        }
+
+        /* =========================================================================
+           7. ЖАУАПТЫ ТЕКСЕРУ, ҰПАЙ ҚОСУ ЖӘНЕ ЭФФЕКТІЛЕР
+           ========================================================================= */
+        function checkSelectedAnswer() {
+            if (gameState.isAnswered || gameState.selectedOptionIndex === null) return;
+            gameState.isAnswered = true;
+
+            const q = QUESTIONS[gameState.currentQuestionIndex];
+            const isCorrect = (gameState.selectedOptionIndex === q.correctIndex);
+            const optionButtons = document.querySelectorAll('.option-btn');
+
+            optionButtons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === q.correctIndex) {
+                    btn.classList.add('correct-reveal');
+                } else if (idx === gameState.selectedOptionIndex && !isCorrect) {
+                    btn.classList.add('wrong-reveal');
+                }
+            });
+
+            document.getElementById('btn-check-answer').classList.add('hidden');
+            document.getElementById('btn-next-question').classList.remove('hidden');
+
+            if (isCorrect) {
+                if (q.team === 1) {
+                    gameState.team1Score += 2;
+                } else if (q.team === 2) {
+                    gameState.team2Score += 2;
+                } else {
+                    gameState.team3Score += 2;
+                }
+                updateScoreboardUI();
+                playCorrectSound();
+                triggerFeedbackEffect(true, q.team);
+                launchConfetti(110);
+                document.getElementById('status-hint').innerHTML = `<span class="text-emerald-400 font-bold">Керемет! Топ қоржынына +2 балл қосылды.</span>`;
+            } else {
+                playWrongSound();
+                triggerFeedbackEffect(false, q.team);
+                document.getElementById('status-hint').innerHTML = `<span class="text-rose-400 font-bold">Қате жауап! Дұрыс жауап жасыл түспен белгіленді.</span>`;
+            }
+        }
+
+        function updateScoreboardUI() {
+            document.getElementById('team1-score').textContent = gameState.team1Score;
+            document.getElementById('team2-score').textContent = gameState.team2Score;
+            document.getElementById('team3-score').textContent = gameState.team3Score;
+        }
+
+        function triggerFeedbackEffect(isCorrect, teamNum) {
+            const flash = document.getElementById('screen-flash');
+            const banner = document.getElementById('feedback-banner');
+            const icon = document.getElementById('feedback-icon');
+            const title = document.getElementById('feedback-title');
+            const sub = document.getElementById('feedback-sub');
+
+            const teamName = teamNum === 1 ? gameState.team1Name : (teamNum === 2 ? gameState.team2Name : gameState.team3Name);
+
+            flash.className = '';
+            void flash.offsetWidth;
+
+            if (isCorrect) {
+                flash.classList.add('flash-correct');
+                banner.className = 'text-center px-10 py-6 rounded-3xl backdrop-blur-xl border-2 border-emerald-400 bg-emerald-950/90 shadow-[0_0_60px_rgba(16,185,129,0.85)] show';
+                icon.textContent = '🎉✨';
+                title.textContent = 'ДҰРЫС ЖАУАП!';
+                title.className = 'text-4xl md:text-5xl font-black tracking-wider uppercase text-emerald-300';
+                sub.textContent = `${teamName} қоржынына +2 балл қосылды!`;
+            } else {
+                flash.classList.add('flash-wrong');
+                banner.className = 'text-center px-10 py-6 rounded-3xl backdrop-blur-xl border-2 border-rose-400 bg-rose-950/90 shadow-[0_0_60px_rgba(239,68,68,0.85)] show';
+                icon.textContent = '❌⚡';
+                title.textContent = 'ҚАТЕ ЖАУАП!';
+                title.className = 'text-4xl md:text-5xl font-black tracking-wider uppercase text-rose-300';
+                sub.textContent = 'Дұрыс жауап жасыл түспен белгіленді';
+            }
+
+            setTimeout(() => {
+                banner.classList.remove('show');
+            }, 1800);
+        }
+
+        function nextQuestion() {
+            playClickSound();
+            if (gameState.currentQuestionIndex < QUESTIONS.length - 1) {
+                gameState.currentQuestionIndex++;
+                renderQuestion(gameState.currentQuestionIndex);
+            } else {
+                finishQuiz();
+            }
+        }
+
+        /* =========================================================================
+           8. ҚОРЫТЫНДЫ БЕТ ЖӘНЕ ЖЕҢІМПАЗДЫ МАРАПАТТАУ (3 ТОП)
+           ========================================================================= */
+        function finishQuiz() {
+            if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+            switchScreen('screen-result');
+            playFanfareSound();
+            launchConfetti(220);
+
+            document.getElementById('final-name-1').textContent = gameState.team1Name;
+            document.getElementById('final-name-2').textContent = gameState.team2Name;
+            document.getElementById('final-name-3').textContent = gameState.team3Name;
+            document.getElementById('final-score-1').textContent = gameState.team1Score;
+            document.getElementById('final-score-2').textContent = gameState.team2Score;
+            document.getElementById('final-score-3').textContent = gameState.team3Score;
+
+            const card1 = document.getElementById('final-card-1');
+            const card2 = document.getElementById('final-card-2');
+            const card3 = document.getElementById('final-card-3');
+            const winnerBanner = document.getElementById('winner-banner-label');
+            const winnerName = document.getElementById('winner-team-name');
+
+            [card1, card2, card3].forEach(c => {
+                c.classList.remove('scale-105', 'border-amber-400', 'shadow-[0_0_40px_rgba(251,191,36,0.6)]', 'opacity-75');
+            });
+
+            const scores = [
+                { num: 1, name: gameState.team1Name, score: gameState.team1Score, card: card1 },
+                { num: 2, name: gameState.team2Name, score: gameState.team2Score, card: card2 },
+                { num: 3, name: gameState.team3Name, score: gameState.team3Score, card: card3 }
+            ];
+
+            const maxScore = Math.max(gameState.team1Score, gameState.team2Score, gameState.team3Score);
+            const winners = scores.filter(s => s.score === maxScore);
+
+            if (winners.length === 1) {
+                winnerBanner.textContent = 'ЖЕҢІМПАЗ ТОП!';
+                winnerName.textContent = `🏆 ${winners[0].name} (${winners[0].score} ұпай)`;
+            } else {
+                winnerBanner.textContent = 'ДОСТЫҚ ЖЕҢДІ!';
+                winnerName.textContent = `🤝 ${winners.map(w => w.name).join(' & ')} (${maxScore} ұпай)`;
+            }
+
+            scores.forEach(s => {
+                if (s.score === maxScore) {
+                    s.card.classList.add('scale-105', 'border-amber-400', 'shadow-[0_0_40px_rgba(251,191,36,0.6)]');
+                } else {
+                    s.card.classList.add('opacity-75');
+                }
+            });
+        }
+
+        function resetGame() {
+            switchScreen('screen-home');
+        }
+
+        /* =========================================================================
+           9. ӘР СҰРАҚҚА АРНАЛҒАН БІРЕГЕЙ ТАҚЫРЫПТЫҚ АНИМАЦИЯЛАР (ПОДСКАЗКАСЫЗ)
+           ========================================================================= */
+        function renderTopicAnimation(type) {
+            const box = document.getElementById('topic-animation-box');
+            switch (type) {
+                case 'photosynthesis':
+                    box.innerHTML = `
+                        <svg viewBox="0 0 320 150" class="w-full h-full">
+                            <circle cx="45" cy="35" r="22" fill="#fbbf24" class="sun-glow"/>
+                            <line x1="75" y1="45" x2="145" y2="85" stroke="#fde047" stroke-width="2" stroke-dasharray="5 5"/>
+                            <line x1="65" y1="62" x2="130" y2="105" stroke="#fde047" stroke-width="2" stroke-dasharray="5 5"/>
+                            <rect x="0" y="132" width="320" height="18" fill="#1e293b"/>
+                            <g class="plant-stem">
+                                <path d="M160 132 V65" stroke="#22c55e" stroke-width="6" stroke-linecap="round"/>
+                                <path d="M160 105 C135 90 120 100 132 115 C144 125 160 112 160 105 Z" fill="#4ade80"/>
+                                <path d="M160 88 C185 73 200 83 188 98 C176 108 160 95 160 88 Z" fill="#22c55e"/>
+                                <circle cx="160" cy="58" r="12" fill="#f472b6"/>
+                                <circle cx="160" cy="58" r="5" fill="#fef08a"/>
+                            </g>
+                            <g fill="#38bdf8" font-size="11" font-weight="bold">
+                                <circle cx="215" cy="95" r="5" fill="rgba(56,189,248,0.4)" stroke="#38bdf8" class="bubble-anim"/>
+                                <circle cx="245" cy="75" r="6" fill="rgba(56,189,248,0.4)" stroke="#38bdf8" class="bubble-anim" style="animation-delay:0.9s"/>
+                                <circle cx="230" cy="110" r="4" fill="rgba(56,189,248,0.4)" stroke="#38bdf8" class="bubble-anim" style="animation-delay:1.5s"/>
+                            </g>
+                        </svg>`;
+                    break;
+
+                case 'phosphor':
+                    box.innerHTML = `
+                        <svg viewBox="0 0 320 150" class="w-full h-full">
+                            <rect width="320" height="150" fill="#030712" rx="12"/>
+                            <g class="phosphor-glow" transform="translate(115, 25)">
+                                <path d="M25 55 L15 20 L38 40 L62 40 L85 20 L75 55 C85 72 78 98 50 102 C22 98 15 72 25 55 Z" fill="#064e3b" stroke="#4ade80" stroke-width="3"/>
+                                <circle cx="38" cy="62" r="5" fill="#a7f3d0"/>
+                                <circle cx="62" cy="62" r="5" fill="#a7f3d0"/>
+                                <ellipse cx="50" cy="84" rx="11" ry="7" fill="#34d399"/>
+                            </g>
+                            <circle cx="80" cy="40" r="3" fill="#4ade80" class="bubble-anim"/>
+                            <circle cx="240" cy="55" r="4" fill="#22d3ee" class="bubble-anim" style="animation-delay:0.7s"/>
+                            <text x="160" y="140" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="bold">Қараңғыдағы жасыл-көк жарқырау</text>
+                        </svg>`;
+                    break;
+
+                case 'mountains':
+                    box.innerHTML = `
+                        <svg viewBox="0 0 320 150" class="w-full h-full">
+                            <rect width="320" height="150" fill="#0c1938" rx="12"/>
+                            <polygon points="30,135 110,30 190,135" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+                            <polygon points="110,30 85,63 100,58 112,68 125,56 135,63" fill="#f8fafc"/>
+                            <polygon points="125,135 215,20 300,135" fill="#0f172a" stroke="#67e8f9" stroke-width="2"/>
+                            <polygon points="215,20 186,58 202,52 216,64 230,50 244,58" fill="#ffffff"/>
+                            <line x1="20" y1="62" x2="300" y2="62" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5 5"/>
+                            <circle cx="95" cy="25" r="2.5" fill="#ffffff" class="snowflake"/>
+                            <circle cx="175" cy="18" r="3" fill="#ffffff" class="snowflake" style="animation-delay:1s"/>
+                            <circle cx="255" cy="28" r="2.5" fill="#ffffff" class="snowflake" style="animation-delay:1.8s"/>
+                            <text x="160" y="146" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="bold">Биік тау шыңдары мен мәңгі мұздықтар</text>
+                        </svg>`;
+                    break;
+
+                case 'electrolysis':
+                    box.innerHTML = `
+                        <svg viewBox="0 0 320 150" class="w-full h-full">
+                            <rect x="85" y="35" width="150" height="100" rx="12" fill="rgba(14,165,233,0.18)" stroke="#38bdf8" stroke-width="3"/>
+                            <rect x="88" y="65" width="144" height="67" rx="8" fill="rgba(6,182,212,0.32)"/>
+                            <rect x="120" y="20" width="14" height="85" rx="3" fill="#94a3b8"/>
+                            <rect x="186" y="20" width="14" height="85" rx="3" fill="#94a3b8"/>
+                            <text x="127" y="15" text-anchor="middle" fill="#f87171" font-size="12" font-weight="bold">+ Анод</text>
+                            <text x="193" y="15" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="bold">- Катод</text>
+                            <circle cx="127" cy="95" r="4" fill="#fca5a5" class="bubble-anim"/>
+                            <circle cx="193" cy="98" r="4" fill="#bae6fd" class="bubble-anim" style="animation-delay:0.4s"/>
+                            <circle cx="188" cy="88" r="5" fill="#bae6fd" class="bubble-anim" style="animation-delay:1.1s"/>
+                            <text x="160" y="146" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="bold">Электр тогы әсерінен газ көпіршіктерінің бөлінуі</text>
+                        </svg>`;
+                    break;
+
+                case 'wolf':
+                    box.innerHTML = `
+                        <svg viewBox="0 0 320 150" class="w-full h-full">
+                            <rect width="320" height="150" fill="#0f172a" rx="12"/>
+                            <polygon points="40,125 65,65 90,125" fill="#1e293b"/>
+                            <polygon points="230,125 260,55 290,125" fill="#1e293b"/>
+                            <g transform="translate(115, 38)">
+                                <polygon points="20,30 30,5 42,25" fill="#64748b"/>
+                                <polygon points="70,30 60,5 48,25" fill="#64748b"/>
+                                <polygon points="15,30 75,30 65,75 45,88 25,75" fill="#475569" stroke="#cbd5e1" stroke-width="2"/>
+                                <circle cx="34" cy="46" r="4" fill="#fbbf24"/>
+                                <circle cx="56" cy="46" r="4" fill="#fbbf24"/>
+                                <polygon points="40,68 50,68 45,76" fill="#0f172a"/>
+                            </g>
+                            <circle cx="60" cy="10" r="3" fill="#fff" class="snowflake"/>
+                            <circle cx="120" cy="5" r="2.5" fill="#fff" class="snowflake" style="animation-delay:0.6s"/>
+                            <circle cx="190" cy="12" r="3.5" fill="#fff" class="snowflake" style="animation-delay:1.2s"/>
+                            <circle cx="250" cy="8" r="2.5" fill="#fff" class="snowflake" style="animation-delay:1.9s"/>
+                            <text x="160" y="142" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="bold">Қысқы аязға төзімді Көксерек</text>
+                        </svg>`;
+                    break;
+
+                case 'ocean':
+                    box.innerHTML = `
+                        <svg viewBox="0 0 320 150" class="w-full h-full">
+                            <rect width="320" height="150" fill="#082f49" rx="12"/>
+                            <circle cx="65" cy="65" r="32" fill="rgba(14,165,233,0.15)" stroke="#38bdf8" stroke-width="2"/>
+                            <polygon points="65,38 71,65 65,92 59,65" fill="#fbbf24"/>
+                            <text x="65" y="28" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">С</text>
+                            <text x="65" y="108" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">О</text>
+                            <path d="M120 55 Q150 40 180 55 T240 55 T300 55" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M115 80 Q145 65 175 80 T235 80 T295 80" fill="none" stroke="#67e8f9" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M125 105 Q155 90 185 105 T245 105 T305 105" fill="none" stroke="#0284c7" stroke-width="3" stroke-linecap="round"/>
+                            <polygon points="285,55 275,49 275,61" fill="#38bdf8"/>
+                            <polygon points="280,80 270,74 270,86" fill="#67e8f9"/>
+                            <text x="160" y="140" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="bold">Мұхит ағыстары мен батыс желдерінің қозғалысы</text>
+                        </svg>`;
+                    break;
+
+                case 'gold':
+                    box.innerHTML = `
+                        <svg viewBox="0 0 320 150" class="w-full h-full">
+                            <path d="M60 72 C60 112 140 112 140 72 Z" fill="#334155" stroke="#94a3b8" stroke-width="3"/>
+                            <path d="M75 112 Q100 92 125 112" fill="#f97316"/>
+                            <circle cx="85" cy="52" r="8" fill="rgba(255,255,255,0.4)" class="steam-puff"/>
+                            <circle cx="110" cy="48" r="10" fill="rgba(255,255,255,0.4)" class="steam-puff" style="animation-delay:0.8s"/>
+                            <text x="100" y="132" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="bold">Қайнаған су</text>
+                            <g transform="translate(195, 35)">
+                                <rect x="10" y="15" width="65" height="50" rx="12" fill="url(#goldCoin)" stroke="#fef08a" stroke-width="3" class="sun-glow"/>
+                                <text x="42" y="48" text-anchor="middle" fill="#78350f" font-size="24" font-weight="900">✦</text>
+                                <text x="42" y="95" text-anchor="middle" fill="#fde047" font-size="11" font-weight="bold">Алтын сақа</text>
+                            </g>
+                            <defs>
+                                <linearGradient id="goldCoin" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#fef08a"/>
+                                    <stop offset="50%" stop-color="#fbbf24"/>
+                                    <stop offset="100%" stop-color="#b45309"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>`;
+                    break;
+
+                case 'lungs':
+                    box.innerHTML = `
+                        <svg viewBox="0 0 320 150" class="w-full h-full">
+                            <rect x="154" y="15" width="12" height="38" rx="4" fill="#cbd5e1"/>
+                            <g class="lungs-anim">
+                                <path d="M152 45 C120 45 95 75 95 110 C95 125 115 130 148 120 Z" fill="rgba(244,114,182,0.45)" stroke="#f472b6" stroke-width="3"/>
+                                <path d="M168 45 C200 45 225 75 225 110 C225 125 205 130 172 120 Z" fill="rgba(244,114,182,0.45)" stroke="#f472b6" stroke-width="3"/>
+                            </g>
+                            <circle cx="55" cy="60" r="10" fill="#0284c7" stroke="#7dd3fc" stroke-width="2"/>
+                            <text x="55" y="64" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">Жұту</text>
+                            <path d="M72 60 H100" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>
+                            <circle cx="265" cy="95" r="10" fill="#be123c" stroke="#fda4af" stroke-width="2"/>
+                            <text x="265" y="99" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">Шығару</text>
+                            <path d="M220 95 H248" stroke="#fb7185" stroke-width="2" stroke-dasharray="4 3"/>
+                            <text x="160" y="143" text-anchor="middle" fill="#fbcfe8" font-size="11" font-weight="bold">Өкпедегі газ алмасу үдерісі</text>
+                        </svg>`;
+                    break;
+
+                case 'kokshetau':
+                    box.innerHTML = `
+                        <svg viewBox="0 0 320 150" class="w-full h-full">
+                            <rect width="320" height="150" fill="#0f172a" rx="12"/>
+                            <circle cx="255" cy="35" r="16" fill="#fbbf24" class="sun-glow"/>
+                            <path d="M40 105 Q75 45 115 70 Q150 35 190 85 Q225 60 265 105 Z" fill="#475569" stroke="#94a3b8" stroke-width="2"/>
+                            <rect x="20" y="102" width="280" height="32" rx="8" fill="#0369a1"/>
+                            <path d="M50 115 H110 M160 122 H230" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/>
+                            <polygon points="45,105 55,75 65,105" fill="#15803d"/>
+                            <polygon points="245,105 257,70 269,105" fill="#166534"/>
+                            <text x="160" y="146" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">Көкшетау жартастары мен мөлдір көлдері</text>
+                        </svg>`;
+                    break;
+            }
+        }
+
+        /* =========================================================================
+           10. ФОНДЫҚ ЖАНДЫ ҒЫЛЫМИ АНИМАЦИЯ (Молекулалар, Формулалар, ДНҚ бөлшектері)
+           ========================================================================= */
+        const bgCanvas = document.getElementById('bg-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        let particles = [];
+        const formulas = ['H₂O', 'O₂', 'CO₂', 'DNA', 'Au', 'P₄', 'H₂', 'C₆H₁₂O₆', 'ATP', 'NaCl'];
+
+        function resizeCanvases() {
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+            const fxCanvas = document.getElementById('fx-canvas');
+            const stage = document.getElementById('app-stage');
+            if (fxCanvas && stage) {
+                fxCanvas.width = stage.clientWidth;
+                fxCanvas.height = stage.clientHeight;
+            }
+        }
+
+        function initBackgroundParticles() {
+            resizeCanvases();
+            particles = [];
+            const count = Math.min(48, Math.floor((bgCanvas.width * bgCanvas.height) / 26000));
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: Math.random() * bgCanvas.width,
+                    y: Math.random() * bgCanvas.height,
+                    vx: (Math.random() - 0.5) * 0.65,
+                    vy: (Math.random() - 0.5) * 0.65,
+                    r: Math.random() * 3 + 2,
+                    isFormula: i % 4 === 0,
+                    label: formulas[i % formulas.length],
+                    color: i % 3 === 0 ? '#22d3ee' : (i % 3 === 1 ? '#a855f7' : '#fbbf24')
+                });
+            }
+        }
+
+        function animateBackground() {
+            bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 145) {
+                        bgCtx.beginPath();
+                        bgCtx.strokeStyle = `rgba(56, 189, 248, ${0.16 * (1 - dist / 145)})`;
+                        bgCtx.lineWidth = 1;
+                        bgCtx.moveTo(particles[i].x, particles[i].y);
+                        bgCtx.lineTo(particles[j].x, particles[j].y);
+                        bgCtx.stroke();
+                    }
+                }
+            }
+
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+
+                if (p.x < 0 || p.x > bgCanvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > bgCanvas.height) p.vy *= -1;
+
+                if (p.isFormula) {
+                    bgCtx.font = 'bold 13px "JetBrains Mono", monospace';
+                    bgCtx.fillStyle = 'rgba(165, 243, 252, 0.24)';
+                    bgCtx.fillText(p.label, p.x, p.y);
+                } else {
+                    bgCtx.beginPath();
+                    bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    bgCtx.fillStyle = p.color;
+                    bgCtx.globalAlpha = 0.55;
+                    bgCtx.fill();
+                    bgCtx.globalAlpha = 1;
+                }
+            });
+
+            requestAnimationFrame(animateBackground);
+        }
+
+        /* =========================================================================
+           11. КОНФЕТТИ ЖӘНЕ ЖАРЫЛЫС ЭФФЕКТІЛЕРІ
+           ========================================================================= */
+        const fxCanvas = document.getElementById('fx-canvas');
+        const fxCtx = fxCanvas.getContext('2d');
+        let confettiPieces = [];
+        let fxAnimating = false;
+
+        function launchConfetti(amount = 100) {
+            resizeCanvases();
+            const colors = ['#fbbf24', '#34d399', '#22d3ee', '#c084fc', '#f472b6', '#ffffff'];
+            for (let i = 0; i < amount; i++) {
+                confettiPieces.push({
+                    x: fxCanvas.width / 2 + (Math.random() - 0.5) * 200,
+                    y: fxCanvas.height * 0.45,
+                    vx: (Math.random() - 0.5) * 16,
+                    vy: (Math.random() - 0.85) * 16,
+                    size: Math.random() * 8 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 12,
+                    gravity: 0.35
+                });
+            }
+            if (!fxAnimating) {
+                fxAnimating = true;
+                animateConfetti();
+            }
+        }
+
+        function animateConfetti() {
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            confettiPieces.forEach((c, idx) => {
+                c.x += c.vx;
+                c.y += c.vy;
+                c.vy += c.gravity;
+                c.rotation += c.rotSpeed;
+
+                fxCtx.save();
+                fxCtx.translate(c.x, c.y);
+                fxCtx.rotate((c.rotation * Math.PI) / 180);
+                fxCtx.fillStyle = c.color;
+                fxCtx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
+                fxCtx.restore();
+
+                if (c.y > fxCanvas.height + 30) {
+                    confettiPieces.splice(idx, 1);
+                }
+            });
+
+            if (confettiPieces.length > 0) {
+                requestAnimationFrame(animateConfetti);
+            } else {
+                fxAnimating = false;
+                fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvases);
+        window.onload = function () {
+            initBackgroundParticles();
+            animateBackground();
+        };
+    </script>
+</body>
+</html>
